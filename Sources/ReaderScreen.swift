@@ -11,6 +11,8 @@ struct ReaderScreen: View {
     let book: Book
     let publication: Publication
     @ObservedObject var library: LibraryStore
+    /// Injected by tests; the app uses `FunnelAnalytics.shared`.
+    var analytics: FunnelAnalytics?
     @EnvironmentObject private var appearance: AppearanceStore
     @EnvironmentObject private var highlightStore: HighlightStore
     @EnvironmentObject private var stats: StatsStore
@@ -27,6 +29,9 @@ struct ReaderScreen: View {
     @State private var showHighlights = false
     @State private var showSearch = false
     @State private var showPaywall = false
+    /// Set by the highlight-limit paywall's "export first" button.
+    @State private var exportAfterPaywall = false
+    @State private var showNotesExport = false
     @State private var progression: Double?
     /// The current reading position, used to add/toggle bookmarks.
     @State private var currentLocator: Locator?
@@ -194,8 +199,24 @@ struct ReaderScreen: View {
             // resurrect a selection the user has long forgotten.
             // (On purchase, onChange(of: isPro) already applied it.)
             pendingHighlight = nil
+            // "Export your highlights free": open the export only after the
+            // paywall is gone, since two sheets cannot present at once.
+            if exportAfterPaywall {
+                exportAfterPaywall = false
+                showNotesExport = true
+            }
         }) {
-            PaywallView(store: store, context: .highlightLimit)
+            PaywallView(store: store, context: .highlightLimit, analytics: analytics, onExportFirst: {
+                exportAfterPaywall = true
+            })
+        }
+        .sheet(isPresented: $showNotesExport) {
+            ReadingNotesExportView(makeExport: { highlightStore.exportFile(for: book, layout: $0) },
+                                   purchases: store, analytics: analytics) {
+                if ReviewRequester.recordExport() {
+                    reviewPending = true
+                }
+            }
         }
         .sheet(isPresented: $showSettings) {
             AppearanceSheet()
@@ -281,12 +302,14 @@ struct ReaderScreen: View {
             }
             // Every milestone waits for this moment. Asking mid-page would
             // interrupt the one thing the reader opened the app to do, and iOS
-            // drops the prompt anyway while a sheet is presenting.
-            if reviewPending {
-                reviewPending = false
-                // Recorded before the prompt because `requestReview()` reports
-                // nothing back about whether it was shown.
-                ReviewRequester.markRequested()
+            // drops the prompt anyway while a sheet is presenting. A purchase
+            // earns the prompt here too, however short the session.
+            let milestoneReached = reviewPending
+            reviewPending = false
+            // The attempt is recorded before the prompt because
+            // `requestReview()` reports nothing back about whether it was shown.
+            if let trigger = ReviewRequester.bookClosed(milestoneReached: milestoneReached) {
+                (analytics ?? .shared).record(.reviewPromptRequested(trigger))
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                     requestReview()
                 }

@@ -8,6 +8,7 @@ import Foundation
 /// - A Markdown export was shared
 /// - A tenth highlight was created
 /// - A book was read to 90%
+/// - Pro was just bought (asked the next time a book is closed)
 ///
 /// A milestone only *offers* the prompt; `ReaderScreen` holds it back until
 /// the reader closes the book, so it never interrupts a page.
@@ -27,6 +28,8 @@ enum ReviewRequester {
     private static let attemptsKey = "reviewRequester.attemptTimestamps"
     /// Pre-1.14 one-shot flag, folded into `attemptsKey` on first read.
     private static let legacyHasRequestedKey = "reviewRequester.hasRequested"
+    /// Set by a new Pro purchase, cleared once a prompt is offered.
+    private static let purchasePendingKey = "reviewRequester.purchasePending"
 
     /// Distinct books read before the prompt is offered.
     static let bookOpenMilestone = 3
@@ -101,13 +104,50 @@ enum ReviewRequester {
         return canAsk(defaults: defaults, now: now)
     }
 
+    /// Call when a new Pro purchase is confirmed (never for restores). The
+    /// prompt waits for the next book close, like every other milestone.
+    static func recordPurchaseCompleted(defaults: UserDefaults = .standard) {
+        defaults.set(true, forKey: purchasePendingKey)
+    }
+
+    /// Call whenever a book is closed. Returns `true` when a purchase since
+    /// the last prompt has earned one. While the rate limit holds the prompt
+    /// back, the purchase stays pending for a later close.
+    static func recordBookClosed(defaults: UserDefaults = .standard, now: Date = Date()) -> Bool {
+        guard defaults.bool(forKey: purchasePendingKey) else { return false }
+        return canAsk(defaults: defaults, now: now)
+    }
+
+    /// Call when a book is closed. `milestoneReached` is true when a reading
+    /// milestone of this session earned the prompt. Returns the trigger to
+    /// report when the prompt should be requested now, after recording the
+    /// attempt; nil when neither a milestone nor a pending purchase earned
+    /// one, in which case nothing is recorded.
+    static func bookClosed(milestoneReached: Bool, defaults: UserDefaults = .standard,
+                           now: Date = Date()) -> ReviewPromptTrigger? {
+        let purchaseEarned = recordBookClosed(defaults: defaults, now: now)
+        guard milestoneReached || purchaseEarned else { return nil }
+        return markRequested(defaults: defaults, now: now)
+    }
+
+    /// The trigger the next prompt would report. A pending purchase wins over
+    /// a reading milestone reached in the same session.
+    static func trigger(defaults: UserDefaults = .standard) -> ReviewPromptTrigger {
+        defaults.bool(forKey: purchasePendingKey) ? .purchase : .other
+    }
+
     /// Record that the prompt has just been offered, so the next milestone
     /// waits out the cooldown instead of asking again immediately. Call it
     /// before `requestReview()`, which cannot report whether it displayed.
-    static func markRequested(defaults: UserDefaults = .standard, now: Date = Date()) {
+    /// Returns the trigger of this prompt and clears the pending purchase.
+    @discardableResult
+    static func markRequested(defaults: UserDefaults = .standard, now: Date = Date()) -> ReviewPromptTrigger {
+        let requestedFor = Self.trigger(defaults: defaults)
         var stored = storedAttempts(defaults: defaults)
         stored.append(now.timeIntervalSince1970)
         defaults.set(stored, forKey: attemptsKey)
+        defaults.removeObject(forKey: purchasePendingKey)
+        return requestedFor
     }
 
     private static func recentAttempts(defaults: UserDefaults, now: Date) -> [Date] {

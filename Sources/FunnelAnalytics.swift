@@ -17,6 +17,41 @@ enum PaywallSource: String, CaseIterable {
     case highlightsUpgrade = "highlights_upgrade"
     /// Reading statistics, which are Pro only.
     case statistics
+    /// The offer shown inside the export screen right after the free export succeeded.
+    case postFreeExport = "post_free_export"
+}
+
+/// A secondary button of the paywall (`paywall_action`).
+enum PaywallAction: String, CaseIterable {
+    /// "Export your highlights free" on the highlight-limit paywall.
+    case exportFirst = "export_first"
+    case restore
+}
+
+/// How a StoreKit purchase ended when it did not complete (`purchase_result`).
+enum PurchaseOutcome: String, CaseIterable {
+    case cancelled
+    /// Ask to Buy or extra authentication; approval may arrive later.
+    case pending
+    /// StoreKit threw, or returned a transaction that failed verification.
+    case failed
+}
+
+/// What earned the review prompt (`review_prompt_requested`). Reading
+/// milestones are deliberately folded into `other`.
+enum ReviewPromptTrigger: String, CaseIterable {
+    case purchase
+    case other
+}
+
+/// The `plan` user property.
+enum UserPlan: String, CaseIterable {
+    case free
+    case pro
+
+    init(isPro: Bool) { self = isPro ? .pro : .free }
+
+    static let propertyName = "plan"
 }
 
 extension PaywallContext {
@@ -47,6 +82,14 @@ enum FunnelEvent: Equatable {
     /// already-owned Pro are not counted. The source is nil when the purchase
     /// did not start from a paywall on this device.
     case purchaseCompleted(PaywallSource?)
+    /// The paywall (or the post-export offer) closed while still on the free plan.
+    case paywallDismissed(PaywallSource, afterTap: Bool)
+    case paywallAction(PaywallSource, PaywallAction)
+    /// A purchase that ended without completing. The source is nil when the
+    /// purchase did not start from a paywall.
+    case purchaseResult(PaywallSource?, PurchaseOutcome)
+    /// Sent right before `requestReview()`.
+    case reviewPromptRequested(ReviewPromptTrigger)
 
     var name: String {
         switch self {
@@ -54,6 +97,10 @@ enum FunnelEvent: Equatable {
         case .freeExportUsed: return "free_export_used"
         case .purchaseTapped: return "purchase_tapped"
         case .purchaseCompleted: return "purchase_completed"
+        case .paywallDismissed: return "paywall_dismissed"
+        case .paywallAction: return "paywall_action"
+        case .purchaseResult: return "purchase_result"
+        case .reviewPromptRequested: return "review_prompt_requested"
         }
     }
 
@@ -65,6 +112,16 @@ enum FunnelEvent: Equatable {
             return source.map { ["source": $0.rawValue] } ?? [:]
         case .freeExportUsed:
             return [:]
+        case .paywallDismissed(let source, let afterTap):
+            return ["source": source.rawValue, "after_tap": afterTap ? "yes" : "no"]
+        case .paywallAction(let source, let action):
+            return ["source": source.rawValue, "action": action.rawValue]
+        case .purchaseResult(let source, let outcome):
+            var parameters = ["result": outcome.rawValue]
+            parameters["source"] = source?.rawValue
+            return parameters
+        case .reviewPromptRequested(let trigger):
+            return ["trigger": trigger.rawValue]
         }
     }
 }
@@ -94,10 +151,15 @@ struct FunnelAnalyticsConfiguration: Equatable {
 protocol FunnelAnalyticsTransport {
     func configure(optionsPath: String) -> Bool
     func log(name: String, parameters: [String: String])
+    func setUserProperty(_ value: String, forName name: String)
 }
 
 @MainActor
 private struct LiveFunnelAnalyticsTransport: FunnelAnalyticsTransport {
+    func setUserProperty(_ value: String, forName name: String) {
+        Analytics.setUserProperty(value, forName: name)
+    }
+
     func configure(optionsPath: String) -> Bool {
         // Re-check the real process, not the injected context, so tests never start Firebase.
         // FirebaseApp.configure raises when called twice.
@@ -135,6 +197,9 @@ final class FunnelAnalytics {
     private let isProductionStore: () async -> Bool
     private var state = State.idle
     private var pending: [FunnelEvent] = []
+    /// The latest plan reported while the store environment is still being
+    /// checked. Only the newest value matters, so it is not queued.
+    private var pendingPlan: UserPlan?
 
     var isConfigured: Bool { state == .configured }
 
@@ -163,12 +228,31 @@ final class FunnelAnalytics {
             let production = await isProductionStore()
             if production && transport.configure(optionsPath: path) {
                 state = .configured
+                if let pendingPlan { send(pendingPlan) }
                 pending.forEach(log)
             } else {
                 state = .disabled
             }
             pending.removeAll()
+            pendingPlan = nil
         }
+    }
+
+    /// Sets the `plan` user property. Call at launch and when a purchase or
+    /// restore finishes.
+    func setPlan(_ plan: UserPlan) {
+        switch state {
+        case .configured:
+            send(plan)
+        case .checking:
+            pendingPlan = plan
+        case .idle, .disabled:
+            break
+        }
+    }
+
+    private func send(_ plan: UserPlan) {
+        transport.setUserProperty(plan.rawValue, forName: UserPlan.propertyName)
     }
 
     func record(_ event: FunnelEvent) {

@@ -29,6 +29,116 @@ enum PaywallContext: Identifiable {
             return "Explore your weekly and all-time reading, streaks, and time per book."
         }
     }
+
+    /// The purchase button names what this entry unlocks, next to the price.
+    func ctaTitle(price: String) -> String {
+        switch self {
+        case .general:
+            return "Unlock Leafmark Pro — \(price)"
+        case .highlightLimit, .highlights:
+            return "Unlock unlimited highlights — \(price)"
+        case .export:
+            return "Unlock unlimited exports — \(price)"
+        case .exportAll:
+            return "Unlock export of every book — \(price)"
+        case .statistics:
+            return "Unlock full reading statistics — \(price)"
+        }
+    }
+}
+
+/// The funnel events of one paywall presentation (ADR-0009). Shared by the
+/// paywall sheet and the offer shown after the free export.
+@MainActor
+struct PaywallFunnel {
+    let source: PaywallSource
+    let analytics: FunnelAnalytics
+
+    func recordShown() {
+        analytics.record(.paywallShown(source))
+    }
+
+    func recordPurchaseTapped() {
+        analytics.record(.purchaseTapped(source))
+    }
+
+    func recordAction(_ action: PaywallAction) {
+        analytics.record(.paywallAction(source, action))
+    }
+
+    func recordDismissed(isPro: Bool, didTapPurchase: Bool, didExportFirst: Bool) {
+        guard let event = Self.dismissal(source: source, isPro: isPro, didTapPurchase: didTapPurchase,
+                                         didExportFirst: didExportFirst) else { return }
+        analytics.record(event)
+    }
+
+    /// `paywall_dismissed` for a presentation that just closed. Nothing when
+    /// Pro was unlocked, or when the reader left through "export first",
+    /// which `paywall_action` already reports.
+    static func dismissal(source: PaywallSource, isPro: Bool, didTapPurchase: Bool,
+                          didExportFirst: Bool) -> FunnelEvent? {
+        guard !isPro, !didExportFirst else { return nil }
+        return .paywallDismissed(source, afterTap: didTapPurchase)
+    }
+}
+
+/// The prominent purchase button with the StoreKit price, or a retry button
+/// when the product could not load.
+struct ProPurchaseButton: View {
+    @ObservedObject var store: StoreManager
+    let title: (String) -> String
+    let action: () async -> Void
+
+    var body: some View {
+        if store.productLoadFailed && store.displayPrice == nil {
+            Button {
+                Task { await store.load() }
+            } label: {
+                Label("Could not load price. Tap to retry.", systemImage: "arrow.clockwise")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .accessibleButtonShape()
+        } else {
+            Button {
+                Task { await action() }
+            } label: {
+                Group {
+                    if store.purchaseInFlight {
+                        ProgressView()
+                    } else if let price = store.displayPrice {
+                        Text(title(price))
+                            .multilineTextAlignment(.center)
+                    } else {
+                        ProgressView()
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .accessibleButtonShape()
+            .disabled(store.displayPrice == nil || store.purchaseInFlight)
+        }
+    }
+}
+
+/// Keeps a full-width button a rounded rectangle at the accessibility text
+/// sizes, where a multi-line label stretches the default capsule into an
+/// oval. Other sizes keep the system shape.
+private struct AccessibleButtonShape: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    func body(content: Content) -> some View {
+        content.buttonBorderShape(dynamicTypeSize.isAccessibilitySize ? .roundedRectangle(radius: 12) : .automatic)
+    }
+}
+
+extension View {
+    func accessibleButtonShape() -> some View {
+        modifier(AccessibleButtonShape())
+    }
 }
 
 /// The advance notice of the Leafmark Pro price change (ADR-0008).
@@ -74,18 +184,36 @@ struct PaywallView: View {
     var source: PaywallSource?
     /// Injected by tests; the app uses `FunnelAnalytics.shared`.
     var analytics: FunnelAnalytics?
+    /// Called when the reader picks `exportFirstTitle`. The paywall
+    /// dismisses itself; the presenter opens the export afterwards.
+    var onExportFirst: (() -> Void)?
 
     private var funnelSource: PaywallSource { source ?? context.funnelSource }
-    private var funnel: FunnelAnalytics { analytics ?? .shared }
+    private var funnel: PaywallFunnel { PaywallFunnel(source: funnelSource, analytics: analytics ?? .shared) }
+
+    @State private var didTapPurchase = false
+    @State private var didExportFirst = false
+
+    /// No count: the export holds every highlight of the book, which can be
+    /// more than the free limit after a refund or an iCloud merge.
+    static let exportFirstTitle = "Export your highlights free"
+
+    /// The secondary button appears only on the highlight-limit paywall
+    /// opened while reading, and only while the free export is unused.
+    static func showsExportFirst(source: PaywallSource, isPro: Bool, hasUsedFreeExport: Bool) -> Bool {
+        source == .highlightLimit
+            && StoreManager.exportSpendsFreeAllowance(isPro: isPro, hasUsedFreeExport: hasUsedFreeExport)
+    }
 
     /// Once per presentation: the paywall pushes no screens of its own.
     func recordShown() {
-        funnel.record(.paywallShown(funnelSource))
+        funnel.recordShown()
     }
 
     /// Records the tap, then buys. Returns true when Pro was unlocked.
     func purchaseTapped() async -> Bool {
-        funnel.record(.purchaseTapped(funnelSource))
+        didTapPurchase = true
+        funnel.recordPurchaseTapped()
         return await store.purchase(source: funnelSource)
     }
     @Environment(\.dismiss) private var dismiss
@@ -134,40 +262,31 @@ struct PaywallView: View {
                     ReadingNoteExample()
 
                     VStack(spacing: 12) {
-                        if store.productLoadFailed && store.product == nil {
-                            Button {
-                                Task { await store.load() }
-                            } label: {
-                                Label("Could not load price. Tap to retry.", systemImage: "arrow.clockwise")
-                                    .frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.large)
-                        } else {
-                            Button {
-                                Task {
-                                    if await purchaseTapped() { dismiss() }
-                                }
-                            } label: {
-                                Group {
-                                    if store.purchaseInFlight {
-                                        ProgressView()
-                                    } else if let product = store.product {
-                                        Text("Unlock for \(product.displayPrice)")
-                                    } else {
-                                        ProgressView()
-                                    }
-                                }
-                                .frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .controlSize(.large)
-                            .disabled(store.product == nil || store.purchaseInFlight)
+                        ProPurchaseButton(store: store, title: context.ctaTitle(price:)) {
+                            if await purchaseTapped() { dismiss() }
                         }
 
                         Text("One-time purchase. No subscription.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
+
+                        if onExportFirst != nil,
+                           Self.showsExportFirst(source: funnelSource, isPro: store.isPro,
+                                                 hasUsedFreeExport: store.hasUsedFreeExport) {
+                            Button {
+                                didExportFirst = true
+                                funnel.recordAction(.exportFirst)
+                                onExportFirst?()
+                                dismiss()
+                            } label: {
+                                Text(Self.exportFirstTitle)
+                                    .multilineTextAlignment(.center)
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.large)
+                            .accessibleButtonShape()
+                        }
 
                         if PriceChangeNotice.isVisible() {
                             Label(PriceChangeNotice.message(), systemImage: "calendar")
@@ -177,6 +296,7 @@ struct PaywallView: View {
                         }
 
                         Button("Restore Purchase") {
+                            funnel.recordAction(.restore)
                             Task {
                                 await store.restore()
                                 if store.isPro { dismiss() }
@@ -187,6 +307,14 @@ struct PaywallView: View {
                 }
                 .padding()
             }
+#if DEBUG
+            // Screenshot launches open at the purchase buttons.
+            .defaultScrollAnchor(DemoScreen.requested == nil ? nil : .bottom)
+#endif
+            // An inline title, as on Reading Notes, gives the bar a background,
+            // so scrolled content stops below Done instead of running under it.
+            .navigationTitle("Leafmark Pro")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
@@ -197,6 +325,11 @@ struct PaywallView: View {
             }
         }
         .onAppear(perform: recordShown)
+        // Catches Done, a swipe-down and export-first alike.
+        .onDisappear {
+            funnel.recordDismissed(isPro: store.isPro, didTapPurchase: didTapPurchase,
+                                   didExportFirst: didExportFirst)
+        }
     }
 }
 
@@ -221,3 +354,62 @@ struct ReadingNoteExample: View {
         .accessibilityElement(children: .contain)
     }
 }
+
+#if DEBUG
+/// Purchase screens opened directly for screenshots with
+/// `-leafmarkDemoScreen <name>` (pair with `-leafmarkDemoPrice '$14.99'`,
+/// and `-store.freeExportUsed YES` for the used-export state). Never compiled
+/// into release.
+enum DemoScreen: String, Identifiable {
+    case highlightLimitPaywall = "paywall-highlight-limit"
+    case postFreeExport = "post-free-export"
+
+    var id: Self { self }
+
+    static var requested: DemoScreen? {
+        UserDefaults.standard.string(forKey: "leafmarkDemoScreen").flatMap(Self.init(rawValue:))
+    }
+
+    /// Public-domain text (J. M. Barrie, Peter and Wendy), as in the store screenshots.
+    static let sampleExport = HighlightExport(text: """
+        ---
+        title: "Peter and Wendy"
+        author: "J. M. Barrie"
+        source: Leafmark
+        ---
+
+        # Peter and Wendy
+
+        > All children, except one, grow up.
+
+        > Second to the right, and straight on till morning.
+
+        > To die will be an awfully big adventure.
+        """, fileName: "Peter and Wendy.md")
+}
+
+private struct DemoScreenModifier: ViewModifier {
+    @ObservedObject var store: StoreManager
+    @State private var screen: DemoScreen?
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { screen = DemoScreen.requested }
+            .sheet(item: $screen) { screen in
+                switch screen {
+                case .highlightLimitPaywall:
+                    PaywallView(store: store, context: .highlightLimit, onExportFirst: {})
+                case .postFreeExport:
+                    ReadingNotesExportView(makeExport: { _ in DemoScreen.sampleExport }, purchases: store,
+                                           showsUpgradeOffer: true) {}
+                }
+            }
+    }
+}
+
+extension View {
+    func demoScreen(store: StoreManager) -> some View {
+        modifier(DemoScreenModifier(store: store))
+    }
+}
+#endif

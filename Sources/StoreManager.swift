@@ -24,8 +24,7 @@ final class StoreManager: ObservableObject {
     /// see the actual Markdown land in Obsidian before paying. Promising
     /// "your highlights are yours" while blocking every export contradicts
     /// the pitch, so the first one is always allowed.
-    @Published private(set) var hasUsedFreeExport =
-        UserDefaults.standard.bool(forKey: StoreManager.freeExportUsedKey)
+    @Published private(set) var hasUsedFreeExport: Bool
     @Published private(set) var product: Product?
     @Published private(set) var purchaseInFlight = false
     @Published private(set) var productLoadFailed = false
@@ -59,6 +58,7 @@ final class StoreManager: ObservableObject {
     init(analytics: FunnelAnalytics? = nil, defaults: UserDefaults? = nil) {
         self.analytics = analytics ?? .shared
         self.defaults = defaults ?? .standard
+        hasUsedFreeExport = self.defaults.bool(forKey: Self.freeExportUsedKey)
 #if DEBUG
         if forcePro { isPro = true }
 #endif
@@ -114,6 +114,7 @@ final class StoreManager: ObservableObject {
         let wasPro = isPro
         let requestedAt = Date()
 
+        let attempt: PurchaseAttempt
         do {
             let result = try await product.purchase()
             switch result {
@@ -128,22 +129,45 @@ final class StoreManager: ObservableObject {
                     reportPlan()
                     return isPro
                 }
-                recordPurchaseOutcome(.failed, source: source)
-                return false
+                attempt = .succeeded(verified: false)
             case .pending:
                 rememberPendingPurchase(source: source, requestedAt: requestedAt)
-                recordPurchaseOutcome(.pending, source: source)
-                return false
+                attempt = .pending
             case .userCancelled:
-                recordPurchaseOutcome(.cancelled, source: source)
-                return false
+                attempt = .userCancelled
             @unknown default:
-                recordPurchaseOutcome(.failed, source: source)
-                return false
+                attempt = .unknown
             }
         } catch {
-            recordPurchaseOutcome(.failed, source: source)
-            return false
+            attempt = .threw
+        }
+        if let outcome = Self.purchaseOutcome(for: attempt) {
+            recordPurchaseOutcome(outcome, source: source)
+        }
+        return false
+    }
+
+    /// What StoreKit reported for a purchase, without StoreKit types, so the
+    /// mapping to `purchase_result` can be tested without the App Store.
+    enum PurchaseAttempt: Equatable {
+        case succeeded(verified: Bool)
+        case pending
+        case userCancelled
+        /// A `Product.PurchaseResult` case added after this code was written.
+        case unknown
+        /// `Product.purchase()` threw.
+        case threw
+    }
+
+    /// The `purchase_result` for a purchase StoreKit ended without completing,
+    /// or nil for a verified purchase, which `purchase_completed` reports.
+    nonisolated static func purchaseOutcome(for attempt: PurchaseAttempt) -> PurchaseOutcome? {
+        switch attempt {
+        case .succeeded(verified: true): return nil
+        case .succeeded(verified: false): return .failed
+        case .pending: return .pending
+        case .userCancelled: return .cancelled
+        case .unknown, .threw: return .failed
         }
     }
 
@@ -243,24 +267,32 @@ final class StoreManager: ObservableObject {
     ///
     /// Pro exports without limit; the free tier gets exactly one.
     static func canExport(isPro: Bool, hasUsedFreeExport: Bool) -> Bool {
-        isPro || !hasUsedFreeExport
+        isPro || exportSpendsFreeAllowance(isPro: isPro, hasUsedFreeExport: hasUsedFreeExport)
     }
 
-    /// Spends the free tier's single export. No-op for Pro, so restoring or
-    /// buying Pro never consumes the free allowance.
-    func markFreeExportUsed() {
-        guard !isPro, !hasUsedFreeExport else { return }
+    /// The free-allowance rule: true when the next export is the free one.
+    /// Pro never spends it, so restoring or buying Pro keeps it unused.
+    static func exportSpendsFreeAllowance(isPro: Bool, hasUsedFreeExport: Bool) -> Bool {
+        !isPro && !hasUsedFreeExport
+    }
+
+    /// Spends the free tier's single export. Returns true when this call spent it.
+    @discardableResult
+    func markFreeExportUsed() -> Bool {
+        guard Self.exportSpendsFreeAllowance(isPro: isPro, hasUsedFreeExport: hasUsedFreeExport) else {
+            return false
+        }
         hasUsedFreeExport = true
-        UserDefaults.standard.set(true, forKey: Self.freeExportUsedKey)
+        defaults.set(true, forKey: Self.freeExportUsedKey)
         analytics.record(.freeExportUsed)
+        return true
     }
 
     /// Records the system share completion result; opening or canceling is not an export.
     @discardableResult
-    func completeExport(success: Bool) -> Bool {
-        guard success else { return false }
-        markFreeExportUsed()
-        return true
+    func completeExport(success: Bool) -> ExportCompletion {
+        guard success else { return .notExported }
+        return markFreeExportUsed() ? .spentFreeAllowance : .exported
     }
 
     private func refreshEntitlements() async {
@@ -278,6 +310,18 @@ final class StoreManager: ObservableObject {
         isPro = unlocked
 #endif
     }
+}
+
+/// How a Markdown export ended, as decided by `StoreManager.completeExport`.
+enum ExportCompletion: Equatable {
+    /// The share sheet was canceled or failed; the free allowance is untouched.
+    case notExported
+    /// Exported by Pro, or after the free allowance was already spent.
+    case exported
+    /// This export was the free one and spent the allowance.
+    case spentFreeAllowance
+
+    var didExport: Bool { self != .notExported }
 }
 
 /// The parts of a finished StoreKit transaction that decide whether it is a

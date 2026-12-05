@@ -99,6 +99,7 @@ struct ProPurchaseButton: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.large)
+            .accessibleButtonShape()
         } else {
             Button {
                 Task { await action() }
@@ -117,8 +118,26 @@ struct ProPurchaseButton: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
+            .accessibleButtonShape()
             .disabled(store.displayPrice == nil || store.purchaseInFlight)
         }
+    }
+}
+
+/// Keeps a full-width button a rounded rectangle at the accessibility text
+/// sizes, where a multi-line label stretches the default capsule into an
+/// oval. Other sizes keep the system shape.
+private struct AccessibleButtonShape: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    func body(content: Content) -> some View {
+        content.buttonBorderShape(dynamicTypeSize.isAccessibilitySize ? .roundedRectangle(radius: 12) : .automatic)
+    }
+}
+
+extension View {
+    func accessibleButtonShape() -> some View {
+        modifier(AccessibleButtonShape())
     }
 }
 
@@ -165,8 +184,8 @@ struct PaywallView: View {
     var source: PaywallSource?
     /// Injected by tests; the app uses `FunnelAnalytics.shared`.
     var analytics: FunnelAnalytics?
-    /// Called when the reader picks "Export these 3 highlights free". The
-    /// paywall dismisses itself; the presenter opens the export afterwards.
+    /// Called when the reader picks `exportFirstTitle`. The paywall
+    /// dismisses itself; the presenter opens the export afterwards.
     var onExportFirst: (() -> Void)?
 
     private var funnelSource: PaywallSource { source ?? context.funnelSource }
@@ -175,10 +194,15 @@ struct PaywallView: View {
     @State private var didTapPurchase = false
     @State private var didExportFirst = false
 
+    /// No count: the export holds every highlight of the book, which can be
+    /// more than the free limit after a refund or an iCloud merge.
+    static let exportFirstTitle = "Export your highlights free"
+
     /// The secondary button appears only on the highlight-limit paywall
     /// opened while reading, and only while the free export is unused.
     static func showsExportFirst(source: PaywallSource, isPro: Bool, hasUsedFreeExport: Bool) -> Bool {
-        source == .highlightLimit && !isPro && !hasUsedFreeExport
+        source == .highlightLimit
+            && StoreManager.exportSpendsFreeAllowance(isPro: isPro, hasUsedFreeExport: hasUsedFreeExport)
     }
 
     /// Once per presentation: the paywall pushes no screens of its own.
@@ -255,12 +279,13 @@ struct PaywallView: View {
                                 onExportFirst?()
                                 dismiss()
                             } label: {
-                                Text("Export these \(StoreManager.freeHighlightLimit) highlights free")
+                                Text(Self.exportFirstTitle)
                                     .multilineTextAlignment(.center)
                                     .frame(maxWidth: .infinity)
                             }
                             .buttonStyle(.bordered)
                             .controlSize(.large)
+                            .accessibleButtonShape()
                         }
 
                         if PriceChangeNotice.isVisible() {
@@ -286,6 +311,10 @@ struct PaywallView: View {
             // Screenshot launches open at the purchase buttons.
             .defaultScrollAnchor(DemoScreen.requested == nil ? nil : .bottom)
 #endif
+            // An inline title, as on Reading Notes, gives the bar a background,
+            // so scrolled content stops below Done instead of running under it.
+            .navigationTitle("Leafmark Pro")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }

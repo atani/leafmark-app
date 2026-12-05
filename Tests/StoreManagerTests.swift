@@ -10,10 +10,10 @@ final class StoreManagerTests: XCTestCase {
         UserDefaults.standard.removeObject(forKey: key)
         defer { UserDefaults.standard.set(previous, forKey: key) }
         let store = StoreManager()
-        XCTAssertFalse(store.completeExport(success: false))
+        XCTAssertEqual(store.completeExport(success: false), .notExported)
         XCTAssertFalse(store.hasUsedFreeExport)
         XCTAssertFalse(UserDefaults.standard.bool(forKey: key))
-        XCTAssertTrue(store.completeExport(success: true))
+        XCTAssertEqual(store.completeExport(success: true), .spentFreeAllowance)
         XCTAssertTrue(store.hasUsedFreeExport)
         XCTAssertTrue(StoreManager().hasUsedFreeExport)
     }

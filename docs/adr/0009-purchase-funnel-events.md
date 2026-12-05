@@ -41,9 +41,9 @@
    - 1.23 で次を追加します。閉じた理由は利用者に尋ねず、この組み合わせで切り分けます。
      - `paywall_dismissed`: 購入せずにペイウォール（または書き出し直後の購入案内）を閉じた。`after_tap` は購入ボタンを押した後なら `yes`、押していなければ `no` です。閉じた時点で Pro なら送りません。副ボタンの「先に無料で書き出す」で閉じたときは `paywall_action` だけを送ります。
      - `paywall_action`: 副ボタンを押した。`action` は `export_first`（ハイライト上限で、先に無料で書き出す）か `restore`（購入の復元）です。
-     - `purchase_result`: StoreKit の購入が完了以外で終わった。`result` は `cancelled`・`pending`（Ask to Buy など）・`failed`（エラーや未検証の取引）です。
-     - `review_prompt_requested`: 評価依頼の `requestReview` を呼ぶ直前。`trigger` は購入のきっかけなら `purchase`、それ以外は `other` です。読書の節目は区別しません。
-     - ユーザープロパティ `plan`: `free` か `pro`。起動時と、購入・復元の完了時に設定します。
+     - `purchase_result`: StoreKit の購入が完了以外で終わった。`result` は `cancelled`・`pending`（Ask to Buy など）・`failed`（エラーや未検証の取引）です。`purchase_result` が表すのは未完了の結末だけで、成功は `purchase_completed` で数えます。
+     - `review_prompt_requested`: 評価依頼の `requestReview` を呼ぶ直前。`trigger` は購入のきっかけなら `purchase`、それ以外は `other` です。読書の節目は区別しません。このイベントは節目の種類も本の情報も含まず、購入かそれ以外かだけを送ります。
+     - ユーザープロパティ `plan`: `free` か `pro`。起動時と、Pro の利用状況が変わったとき（購入・復元・返金など）に設定します。
 4. 本を開いた、ページをめくった、ハイライトしたといった読書行動は送りません。
 5. 送るのは、App Store の本番環境で動く Release ビルドだけです。
    - Debug、テスト、SwiftUI Preview、スクリーンショット用の起動では Firebase を構成しません。

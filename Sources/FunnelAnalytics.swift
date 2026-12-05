@@ -23,7 +23,7 @@ enum PaywallSource: String, CaseIterable {
 
 /// A secondary button of the paywall (`paywall_action`).
 enum PaywallAction: String, CaseIterable {
-    /// "Export these 3 highlights free" on the highlight-limit paywall.
+    /// "Export your highlights free" on the highlight-limit paywall.
     case exportFirst = "export_first"
     case restore
 }

@@ -111,16 +111,11 @@ enum PostFreeExportOffer {
         "Unlock unlimited exports — \(price)"
     }
 
-    /// True when the next successful export spends the free allowance.
-    /// Read it before `StoreManager.completeExport`, which spends it.
-    static func isFreeExport(isPro: Bool, hasUsedFreeExport: Bool) -> Bool {
-        !isPro && !hasUsedFreeExport
-    }
-
-    /// Shown only when the export that just finished was the free one and
-    /// the reader is still on the free plan. A canceled share sheet does not count.
-    static func shouldShow(exported: Bool, wasFreeExport: Bool, isPro: Bool) -> Bool {
-        exported && wasFreeExport && !isPro
+    /// Shown only when the export that just finished spent the free allowance
+    /// (`StoreManager.completeExport` decides), and not again while it is
+    /// already showing, so `paywall_shown` is sent once per screen.
+    static func shouldShow(after completion: ExportCompletion, isShowing: Bool) -> Bool {
+        completion == .spentFreeAllowance && !isShowing
     }
 }
 
@@ -208,17 +203,13 @@ struct ReadingNotesExportView: View {
                 pendingCleanup = nil
             }) { file in
                 HighlightShareSheet(file: file) { success in
-                    let wasFreeExport = PostFreeExportOffer.isFreeExport(
-                        isPro: purchases.isPro, hasUsedFreeExport: purchases.hasUsedFreeExport)
                     // UIKit can dismiss before delivering its completion handler.
                     // Record success here, independently of SwiftUI's onDismiss.
-                    let exported = purchases.completeExport(success: success)
-                    if exported {
+                    let completion = purchases.completeExport(success: success)
+                    if completion.didExport {
                         onCompleted()
                     }
-                    if !showsUpgradeOffer,
-                       PostFreeExportOffer.shouldShow(exported: exported, wasFreeExport: wasFreeExport,
-                                                      isPro: purchases.isPro) {
+                    if PostFreeExportOffer.shouldShow(after: completion, isShowing: showsUpgradeOffer) {
                         showsUpgradeOffer = true
                         offerFunnel.recordShown()
                     }
@@ -280,6 +271,7 @@ struct ReadingNotesExportView: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(.borderedProminent)
+            .accessibleButtonShape()
             if !purchases.isPro && !purchases.hasUsedFreeExport {
                 Text("Canceling the share sheet keeps your free export available.")
                     .font(.footnote)

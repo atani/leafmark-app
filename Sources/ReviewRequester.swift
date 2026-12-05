@@ -118,9 +118,20 @@ enum ReviewRequester {
         return canAsk(defaults: defaults, now: now)
     }
 
-    /// The trigger reported with the prompt. A pending purchase wins over a
-    /// reading milestone reached in the same session. Read it before
-    /// `markRequested`, which clears the purchase.
+    /// Call when a book is closed. `milestoneReached` is true when a reading
+    /// milestone of this session earned the prompt. Returns the trigger to
+    /// report when the prompt should be requested now, after recording the
+    /// attempt; nil when neither a milestone nor a pending purchase earned
+    /// one, in which case nothing is recorded.
+    static func bookClosed(milestoneReached: Bool, defaults: UserDefaults = .standard,
+                           now: Date = Date()) -> ReviewPromptTrigger? {
+        let purchaseEarned = recordBookClosed(defaults: defaults, now: now)
+        guard milestoneReached || purchaseEarned else { return nil }
+        return markRequested(defaults: defaults, now: now)
+    }
+
+    /// The trigger the next prompt would report. A pending purchase wins over
+    /// a reading milestone reached in the same session.
     static func trigger(defaults: UserDefaults = .standard) -> ReviewPromptTrigger {
         defaults.bool(forKey: purchasePendingKey) ? .purchase : .other
     }
@@ -128,11 +139,15 @@ enum ReviewRequester {
     /// Record that the prompt has just been offered, so the next milestone
     /// waits out the cooldown instead of asking again immediately. Call it
     /// before `requestReview()`, which cannot report whether it displayed.
-    static func markRequested(defaults: UserDefaults = .standard, now: Date = Date()) {
+    /// Returns the trigger of this prompt and clears the pending purchase.
+    @discardableResult
+    static func markRequested(defaults: UserDefaults = .standard, now: Date = Date()) -> ReviewPromptTrigger {
+        let requestedFor = Self.trigger(defaults: defaults)
         var stored = storedAttempts(defaults: defaults)
         stored.append(now.timeIntervalSince1970)
         defaults.set(stored, forKey: attemptsKey)
         defaults.removeObject(forKey: purchasePendingKey)
+        return requestedFor
     }
 
     private static func recentAttempts(defaults: UserDefaults, now: Date) -> [Date] {

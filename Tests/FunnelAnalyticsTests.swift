@@ -141,6 +141,16 @@ final class FunnelAnalyticsTests: XCTestCase {
         ])
     }
 
+    func testStoreKitPurchaseResultsMapToPurchaseOutcome() {
+        XCTAssertEqual(StoreManager.purchaseOutcome(for: .succeeded(verified: false)), .failed, "検証に失敗したら failed")
+        XCTAssertEqual(StoreManager.purchaseOutcome(for: .pending), .pending)
+        XCTAssertEqual(StoreManager.purchaseOutcome(for: .userCancelled), .cancelled)
+        XCTAssertEqual(StoreManager.purchaseOutcome(for: .threw), .failed)
+        XCTAssertEqual(StoreManager.purchaseOutcome(for: .unknown), .failed)
+        XCTAssertNil(StoreManager.purchaseOutcome(for: .succeeded(verified: true)),
+                     "成功は purchase_completed で数え、purchase_result は送らない")
+    }
+
     func testPurchaseWithoutALoadedProductSendsNoResult() async {
         let transport = TransportSpy()
         let store = StoreManager(analytics: await readyAnalytics(transport: transport), defaults: isolatedDefaults())
@@ -222,16 +232,56 @@ final class FunnelAnalyticsTests: XCTestCase {
 
     // MARK: - post_free_export
 
-    func testPostFreeExportOfferFollowsOnlyTheSuccessfulFreeExport() {
-        XCTAssertTrue(PostFreeExportOffer.isFreeExport(isPro: false, hasUsedFreeExport: false))
-        XCTAssertFalse(PostFreeExportOffer.isFreeExport(isPro: false, hasUsedFreeExport: true))
-        XCTAssertFalse(PostFreeExportOffer.isFreeExport(isPro: true, hasUsedFreeExport: false))
+    func testPostFreeExportOfferFollowsTheFirstSuccessfulFreeExport() async {
+        let store = StoreManager(analytics: await readyAnalytics(transport: TransportSpy()),
+                                 defaults: isolatedDefaults())
 
-        XCTAssertTrue(PostFreeExportOffer.shouldShow(exported: true, wasFreeExport: true, isPro: false))
-        XCTAssertFalse(PostFreeExportOffer.shouldShow(exported: false, wasFreeExport: true, isPro: false),
-                       "共有を取り消したら出さない")
-        XCTAssertFalse(PostFreeExportOffer.shouldShow(exported: true, wasFreeExport: false, isPro: false))
-        XCTAssertFalse(PostFreeExportOffer.shouldShow(exported: true, wasFreeExport: true, isPro: true))
+        let completion = store.completeExport(success: true)
+
+        XCTAssertEqual(completion, .spentFreeAllowance)
+        XCTAssertTrue(PostFreeExportOffer.shouldShow(after: completion, isShowing: false))
+        XCTAssertFalse(PostFreeExportOffer.shouldShow(after: completion, isShowing: true), "表示中なら二重に出さない")
+    }
+
+    func testPostFreeExportOfferIsNotShownForACanceledShareAndTheAllowanceRemains() async {
+        let store = StoreManager(analytics: await readyAnalytics(transport: TransportSpy()),
+                                 defaults: isolatedDefaults())
+
+        let canceled = store.completeExport(success: false)
+        XCTAssertEqual(canceled, .notExported)
+        XCTAssertFalse(PostFreeExportOffer.shouldShow(after: canceled, isShowing: false), "共有を取り消したら出さない")
+        XCTAssertFalse(store.hasUsedFreeExport, "取り消しでは無料枠が残る")
+
+        let next = store.completeExport(success: true)
+        XCTAssertEqual(next, .spentFreeAllowance)
+        XCTAssertTrue(PostFreeExportOffer.shouldShow(after: next, isShowing: false))
+    }
+
+    func testPostFreeExportOfferIsNotShownOnceTheAllowanceIsUsed() async {
+        let defaults = isolatedDefaults()
+        let store = StoreManager(analytics: await readyAnalytics(transport: TransportSpy()), defaults: defaults)
+        store.completeExport(success: true)
+
+        let second = store.completeExport(success: true)
+        XCTAssertEqual(second, .exported)
+        XCTAssertFalse(PostFreeExportOffer.shouldShow(after: second, isShowing: false))
+
+        // A relaunch reads the spent allowance back from the same defaults.
+        let relaunched = StoreManager(analytics: await readyAnalytics(transport: TransportSpy()), defaults: defaults)
+        XCTAssertTrue(relaunched.hasUsedFreeExport)
+        XCTAssertEqual(relaunched.completeExport(success: true), .exported)
+    }
+
+    func testPostFreeExportOfferIsNotShownForPro() async {
+        let store = StoreManager(analytics: await readyAnalytics(transport: TransportSpy()),
+                                 defaults: isolatedDefaults())
+        store.setProForTesting(true)
+
+        let completion = store.completeExport(success: true)
+
+        XCTAssertEqual(completion, .exported)
+        XCTAssertFalse(PostFreeExportOffer.shouldShow(after: completion, isShowing: false))
+        XCTAssertFalse(store.hasUsedFreeExport, "Pro の書き出しは無料枠を使わない")
     }
 
     func testPaywallSendsShownAndTappedWithItsSource() async {
@@ -256,17 +306,13 @@ final class FunnelAnalyticsTests: XCTestCase {
     }
 
     func testFreeExportEventIsSentOnlyWhenTheAllowanceIsSpent() async {
-        let key = "store.freeExportUsed"
-        let previous = UserDefaults.standard.object(forKey: key)
-        UserDefaults.standard.removeObject(forKey: key)
-        defer { UserDefaults.standard.set(previous, forKey: key) }
         let transport = TransportSpy()
-        let store = StoreManager(analytics: await readyAnalytics(transport: transport))
+        let store = StoreManager(analytics: await readyAnalytics(transport: transport), defaults: isolatedDefaults())
 
-        XCTAssertFalse(store.completeExport(success: false))
+        XCTAssertEqual(store.completeExport(success: false), .notExported)
         XCTAssertTrue(transport.logged.isEmpty, "共有の取り消しは書き出しではない")
-        XCTAssertTrue(store.completeExport(success: true))
-        store.markFreeExportUsed()
+        XCTAssertEqual(store.completeExport(success: true), .spentFreeAllowance)
+        XCTAssertFalse(store.markFreeExportUsed())
         XCTAssertEqual(transport.logged, [.init(name: "free_export_used", parameters: [:])])
     }
 

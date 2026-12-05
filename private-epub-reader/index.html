@@ -33,7 +33,7 @@
     <h2>What stays with you</h2>
     <ul>
       <li><strong>No account.</strong> You never sign up, log in, or give us an email address.</li>
-      <li><strong>Books stay on your device.</strong> Imported EPUB files are stored in the app’s folder on your iPhone or iPad. They are not uploaded to us, and they are not copied to iCloud by Leafmark’s sync.</li>
+      <li><strong>Books stay on your device.</strong> Imported EPUB files are stored in the app’s folder on your iPhone or iPad. They are not uploaded to us, and they are not copied to iCloud by Leafmark’s sync. If you back up your device to iCloud, Apple includes them in that backup under your Apple account.</li>
       <li><strong>Notes sync through your own iCloud.</strong> When iCloud Drive is on, highlights with their notes, bookmarks, reading positions, and each book’s title and author are copied to Leafmark’s folder in your iCloud Drive so your other devices can pick them up. Signing out of iCloud or turning off iCloud Drive stops it.</li>
       <li><strong>Reading works offline.</strong> Opening, reading, searching and highlighting a book do not need a network connection.</li>
       <li><strong>Your highlights leave as plain files.</strong> Export highlights and notes as Markdown and keep them in Obsidian, another notes app, or a folder of text files.</li>
@@ -41,10 +41,10 @@
   </section>
   <section>
     <h2>What the app does send</h2>
-    <p>Being specific matters more than a slogan, so here is the full picture.</p>
+    <p>Here is a summary of what the app sends.</p>
     <ul>
-      <li><strong>Purchase-funnel analytics.</strong> From version 1.20, the App Store version sends four anonymous events to Firebase Analytics: the Pro screen was shown, the free export was used, the purchase button was tapped, and a purchase was completed. Firebase also records its standard app events, such as first launch and session start.</li>
-      <li><strong>Purchase processing.</strong> From version 1.20, RevenueCat processes App Store purchase records to validate receipts and keep purchases reliable.</li>
+      <li><strong>Purchase-funnel analytics.</strong> From version 1.20, the App Store version sends four fixed events to Firebase Analytics: the Pro screen was shown, the free export was used, the purchase button was tapped, and a purchase was completed. Firebase also records its standard app events, such as first launch and session start, together with a Firebase app-instance ID, the device model, OS and app versions, language, and an approximate location derived from the IP address. It also measures App Store purchases, including the product and price.</li>
+      <li><strong>Purchase processing.</strong> From version 1.20, RevenueCat processes App Store purchase records for receipt validation, fraud prevention, purchase reliability and purchase analytics. It uses a randomly generated anonymous app user ID and receives request information such as the network IP address.</li>
       <li><strong>Never your reading.</strong> The app does not send book titles, authors, file names, book text, highlights, notes, reading positions or statistics. The advertising identifier is not used, and Leafmark does not track you across apps or websites.</li>
     </ul>
     <p>The <a href="../privacy.html">privacy policy</a> lists exactly what each service receives.</p>
@@ -62,7 +62,7 @@
   <section class="panel">
     <h2>Try it before you pay</h2>
     <p>Reading and importing are free. The free plan includes up to three highlights per book and one Markdown export, so you can check the whole workflow with a real book.</p>
-    <p>Leafmark Pro unlocks unlimited highlights and exports, exporting every annotated book at once, and reading statistics. Pro is a one-time purchase with no subscription. The App Store shows the current regional price.</p>
+    <p>Leafmark Pro unlocks unlimited highlights and exports, exporting every annotated book at once, and the full reading statistics (weekly and all-time totals, streaks and time per book; today’s reading time is free). Pro is a one-time purchase with no subscription. The App Store shows the current regional price.</p>
     <a class="button" href="https://apps.apple.com/app/apple-store/id6781045740?pt=129044417&amp;ct=lf-web-private&amp;mt=8">Get Leafmark on the App Store</a>
   </section>
   <section>

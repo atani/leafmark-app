@@ -57,6 +57,47 @@ final class ReviewRequesterTests: XCTestCase {
         XCTAssertTrue(ReviewRequester.recordReadingProgress(1.0, defaults: defaults, now: now))
     }
 
+    // MARK: - Purchase
+
+    func testPurchaseAsksAtTheNextBookCloseOnlyOnce() {
+        XCTAssertFalse(ReviewRequester.recordBookClosed(defaults: defaults, now: now), "購入前は出さない")
+        XCTAssertEqual(ReviewRequester.trigger(defaults: defaults), .other)
+
+        ReviewRequester.recordPurchaseCompleted(defaults: defaults)
+        XCTAssertEqual(ReviewRequester.trigger(defaults: defaults), .purchase)
+        XCTAssertTrue(ReviewRequester.recordBookClosed(defaults: defaults, now: now))
+
+        ReviewRequester.markRequested(defaults: defaults, now: now)
+        XCTAssertEqual(ReviewRequester.trigger(defaults: defaults), .other)
+        XCTAssertFalse(ReviewRequester.recordBookClosed(defaults: defaults, now: days(30)),
+                       "1 回の購入で依頼するのは 1 回だけ")
+    }
+
+    func testPurchaseRespectsTheCooldownAndWaitsForALaterClose() {
+        ReviewRequester.markRequested(defaults: defaults, now: now)
+        ReviewRequester.recordPurchaseCompleted(defaults: defaults)
+
+        XCTAssertFalse(ReviewRequester.recordBookClosed(defaults: defaults, now: days(5)))
+        XCTAssertEqual(ReviewRequester.trigger(defaults: defaults), .purchase, "間隔の制限中は持ち越す")
+        XCTAssertTrue(ReviewRequester.recordBookClosed(defaults: defaults, now: days(21)))
+    }
+
+    func testPurchaseRespectsTheAnnualLimit() {
+        for index in 0 ..< ReviewRequester.maxAttemptsPerYear {
+            ReviewRequester.markRequested(defaults: defaults, now: days(Double(index) * 30))
+        }
+        ReviewRequester.recordPurchaseCompleted(defaults: defaults)
+
+        XCTAssertFalse(ReviewRequester.recordBookClosed(defaults: defaults, now: days(200)))
+    }
+
+    func testPurchaseWinsTheTriggerOverAReadingMilestone() {
+        XCTAssertTrue(ReviewRequester.recordHighlightCreated(totalCount: 10, defaults: defaults, now: now))
+        XCTAssertEqual(ReviewRequester.trigger(defaults: defaults), .other)
+        ReviewRequester.recordPurchaseCompleted(defaults: defaults)
+        XCTAssertEqual(ReviewRequester.trigger(defaults: defaults), .purchase)
+    }
+
     // MARK: - Rate limiting
 
     func testCooldownBlocksASecondAskAndThenExpires() {

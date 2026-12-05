@@ -71,6 +71,8 @@ final class StoreManager: ObservableObject {
                     await transaction.finish()
                     self.completePendingPurchase(CompletedProPurchase(transaction))
                     await self.refreshEntitlements()
+                    // An approved Ask to Buy request is a finished purchase too.
+                    self.reportPlan()
                 }
             }
         }
@@ -83,6 +85,7 @@ final class StoreManager: ObservableObject {
     /// Loads the product metadata and the current entitlement state.
     func load() async {
         await refreshEntitlements()
+        reportPlan()
         productLoadFailed = false
         do {
             let products = try await Product.products(for: [Self.proProductID])
@@ -122,20 +125,47 @@ final class StoreManager: ObservableObject {
                     recordCompletedPurchase(CompletedProPurchase(transaction), wasPro: wasPro,
                                             source: source, requestedAt: requestedAt)
                     await refreshEntitlements()
+                    reportPlan()
                     return isPro
                 }
+                recordPurchaseOutcome(.failed, source: source)
                 return false
             case .pending:
                 rememberPendingPurchase(source: source, requestedAt: requestedAt)
+                recordPurchaseOutcome(.pending, source: source)
                 return false
             case .userCancelled:
+                recordPurchaseOutcome(.cancelled, source: source)
                 return false
             @unknown default:
+                recordPurchaseOutcome(.failed, source: source)
                 return false
             }
         } catch {
+            recordPurchaseOutcome(.failed, source: source)
             return false
         }
+    }
+
+    /// Sends `purchase_result` for a purchase that StoreKit ended without
+    /// completing. Not sent when no product was loaded, because no purchase started.
+    func recordPurchaseOutcome(_ outcome: PurchaseOutcome, source: PaywallSource?) {
+        analytics.record(.purchaseResult(source, outcome))
+    }
+
+    /// Sets the `plan` user property from the current entitlement.
+    func reportPlan() {
+        analytics.setPlan(UserPlan(isPro: isPro))
+    }
+
+    /// The localized price of Pro, or nil until the product loads.
+    var displayPrice: String? {
+#if DEBUG
+        // Screenshot launches get no StoreKit products (docs/screenshots/README.md),
+        // so `-leafmarkDemoPrice '$14.99'` stands in. Never compiled into release.
+        if product == nil, let demo = defaults.string(forKey: "leafmarkDemoPrice") { return demo }
+#endif
+        return product?.displayPrice
     }
 
     /// True for a new Pro purchase. A re-purchase by an Apple ID that already
@@ -154,6 +184,7 @@ final class StoreManager: ObservableObject {
                                  source: PaywallSource?, requestedAt: Date) -> Bool {
         guard Self.isNewPurchase(purchase, wasPro: wasPro, requestedAt: requestedAt) else { return false }
         analytics.record(.purchaseCompleted(source))
+        ReviewRequester.recordPurchaseCompleted(defaults: defaults)
         return true
     }
 
@@ -200,6 +231,7 @@ final class StoreManager: ObservableObject {
             RevenueCatObserver.shared.restoreCompleted()
         } catch {}
         await refreshEntitlements()
+        reportPlan()
     }
 
     /// True while the user is allowed to create another highlight in a book.

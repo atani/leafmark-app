@@ -27,6 +27,9 @@ struct ReaderScreen: View {
     @State private var showHighlights = false
     @State private var showSearch = false
     @State private var showPaywall = false
+    /// Set by the highlight-limit paywall's "export first" button.
+    @State private var exportAfterPaywall = false
+    @State private var showNotesExport = false
     @State private var progression: Double?
     /// The current reading position, used to add/toggle bookmarks.
     @State private var currentLocator: Locator?
@@ -194,8 +197,24 @@ struct ReaderScreen: View {
             // resurrect a selection the user has long forgotten.
             // (On purchase, onChange(of: isPro) already applied it.)
             pendingHighlight = nil
+            // "Export these 3 highlights free": open the export only after the
+            // paywall is gone, since two sheets cannot present at once.
+            if exportAfterPaywall {
+                exportAfterPaywall = false
+                showNotesExport = true
+            }
         }) {
-            PaywallView(store: store, context: .highlightLimit)
+            PaywallView(store: store, context: .highlightLimit, onExportFirst: {
+                exportAfterPaywall = true
+            })
+        }
+        .sheet(isPresented: $showNotesExport) {
+            ReadingNotesExportView(makeExport: { highlightStore.exportFile(for: book, layout: $0) },
+                                   purchases: store) {
+                if ReviewRequester.recordExport() {
+                    reviewPending = true
+                }
+            }
         }
         .sheet(isPresented: $showSettings) {
             AppearanceSheet()
@@ -279,11 +298,17 @@ struct ReaderScreen: View {
                ReviewRequester.recordBookOpen(bookID: book.id) {
                 reviewPending = true
             }
+            // A purchase earns the prompt at the next close, however short the session.
+            if ReviewRequester.recordBookClosed() {
+                reviewPending = true
+            }
             // Every milestone waits for this moment. Asking mid-page would
             // interrupt the one thing the reader opened the app to do, and iOS
             // drops the prompt anyway while a sheet is presenting.
             if reviewPending {
                 reviewPending = false
+                // The trigger is read before markRequested, which clears the purchase.
+                FunnelAnalytics.shared.record(.reviewPromptRequested(ReviewRequester.trigger()))
                 // Recorded before the prompt because `requestReview()` reports
                 // nothing back about whether it was shown.
                 ReviewRequester.markRequested()

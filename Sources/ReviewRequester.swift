@@ -8,6 +8,7 @@ import Foundation
 /// - A Markdown export was shared
 /// - A tenth highlight was created
 /// - A book was read to 90%
+/// - Pro was just bought (asked the next time a book is closed)
 ///
 /// A milestone only *offers* the prompt; `ReaderScreen` holds it back until
 /// the reader closes the book, so it never interrupts a page.
@@ -27,6 +28,8 @@ enum ReviewRequester {
     private static let attemptsKey = "reviewRequester.attemptTimestamps"
     /// Pre-1.14 one-shot flag, folded into `attemptsKey` on first read.
     private static let legacyHasRequestedKey = "reviewRequester.hasRequested"
+    /// Set by a new Pro purchase, cleared once a prompt is offered.
+    private static let purchasePendingKey = "reviewRequester.purchasePending"
 
     /// Distinct books read before the prompt is offered.
     static let bookOpenMilestone = 3
@@ -101,6 +104,27 @@ enum ReviewRequester {
         return canAsk(defaults: defaults, now: now)
     }
 
+    /// Call when a new Pro purchase is confirmed (never for restores). The
+    /// prompt waits for the next book close, like every other milestone.
+    static func recordPurchaseCompleted(defaults: UserDefaults = .standard) {
+        defaults.set(true, forKey: purchasePendingKey)
+    }
+
+    /// Call whenever a book is closed. Returns `true` when a purchase since
+    /// the last prompt has earned one. While the rate limit holds the prompt
+    /// back, the purchase stays pending for a later close.
+    static func recordBookClosed(defaults: UserDefaults = .standard, now: Date = Date()) -> Bool {
+        guard defaults.bool(forKey: purchasePendingKey) else { return false }
+        return canAsk(defaults: defaults, now: now)
+    }
+
+    /// The trigger reported with the prompt. A pending purchase wins over a
+    /// reading milestone reached in the same session. Read it before
+    /// `markRequested`, which clears the purchase.
+    static func trigger(defaults: UserDefaults = .standard) -> ReviewPromptTrigger {
+        defaults.bool(forKey: purchasePendingKey) ? .purchase : .other
+    }
+
     /// Record that the prompt has just been offered, so the next milestone
     /// waits out the cooldown instead of asking again immediately. Call it
     /// before `requestReview()`, which cannot report whether it displayed.
@@ -108,6 +132,7 @@ enum ReviewRequester {
         var stored = storedAttempts(defaults: defaults)
         stored.append(now.timeIntervalSince1970)
         defaults.set(stored, forKey: attemptsKey)
+        defaults.removeObject(forKey: purchasePendingKey)
     }
 
     private static func recentAttempts(defaults: UserDefaults, now: Date) -> [Date] {

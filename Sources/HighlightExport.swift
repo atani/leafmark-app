@@ -102,23 +102,75 @@ struct HighlightShareSheet: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 
+/// The purchase offer shown inside the export screen right after the free
+/// export succeeded (`post_free_export`). Never a modal over the export.
+enum PostFreeExportOffer {
+    static let headline = "This was your free export."
+
+    static func ctaTitle(price: String) -> String {
+        "Unlock unlimited exports — \(price)"
+    }
+
+    /// True when the next successful export spends the free allowance.
+    /// Read it before `StoreManager.completeExport`, which spends it.
+    static func isFreeExport(isPro: Bool, hasUsedFreeExport: Bool) -> Bool {
+        !isPro && !hasUsedFreeExport
+    }
+
+    /// Shown only when the export that just finished was the free one and
+    /// the reader is still on the free plan. A canceled share sheet does not count.
+    static func shouldShow(exported: Bool, wasFreeExport: Bool, isPro: Bool) -> Bool {
+        exported && wasFreeExport && !isPro
+    }
+}
+
 struct ReadingNotesExportView: View {
     /// Rebuilds the export whenever the layout changes.
     let makeExport: (MarkdownExportLayout) -> HighlightExport
     @ObservedObject var purchases: StoreManager
     let onCompleted: () -> Void
+    /// Injected by tests; the app uses `FunnelAnalytics.shared`.
+    var analytics: FunnelAnalytics?
     @AppStorage(MarkdownExportLayout.storageKey) private var layout = MarkdownExportLayout.readingOrder
     @State private var sharedFile: PreparedHighlightExport?
     @State private var pendingCleanup: PreparedHighlightExport?
     @State private var exportError = false
     @State private var showPaywall = false
+    @State private var showsUpgradeOffer: Bool
+    @State private var offerDidTapPurchase = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// `showsUpgradeOffer` starts true only for DEBUG screenshot launches.
+    init(makeExport: @escaping (MarkdownExportLayout) -> HighlightExport, purchases: StoreManager,
+         analytics: FunnelAnalytics? = nil, showsUpgradeOffer: Bool = false,
+         onCompleted: @escaping () -> Void) {
+        self.makeExport = makeExport
+        self.purchases = purchases
+        self.analytics = analytics
+        self.onCompleted = onCompleted
+        _showsUpgradeOffer = State(initialValue: showsUpgradeOffer)
+    }
+
+    private var offerFunnel: PaywallFunnel {
+        PaywallFunnel(source: .postFreeExport, analytics: analytics ?? .shared)
+    }
+
+    /// The offer replaces the export button, so the screen never shows two
+    /// purchase paths (`post_free_export` and `export_limit`) at once.
+    private var isOfferVisible: Bool { showsUpgradeOffer && !purchases.isPro }
 
     var body: some View {
         let export = makeExport(layout)
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    // At accessibility sizes a pinned card would cover most of
+                    // the screen, so it scrolls with the preview instead.
+                    if isOfferVisible && dynamicTypeSize.isAccessibilitySize {
+                        upgradeOffer
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
                     Text("Your Markdown preview")
                         .font(.headline)
                     Text("Save this file or share it with Obsidian or your notes app.")
@@ -129,30 +181,16 @@ struct ReadingNotesExportView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding()
                         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
-                    Button {
-                        guard StoreManager.canExport(isPro: purchases.isPro, hasUsedFreeExport: purchases.hasUsedFreeExport) else {
-                            showPaywall = true
-                            return
-                        }
-                        do {
-                            let file = try PreparedHighlightExport(export: export)
-                            pendingCleanup = file
-                            sharedFile = file
-                        } catch {
-                            exportError = true
-                        }
-                    } label: {
-                        Label(purchases.isPro ? "Export Reading Notes" : (purchases.hasUsedFreeExport ? "Unlock Unlimited Export" : "Export Reading Notes — First Export Free"), systemImage: "square.and.arrow.up")
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    if !purchases.isPro && !purchases.hasUsedFreeExport {
-                        Text("Canceling the share sheet keeps your free export available.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                    if !isOfferVisible {
+                        exportButton(export)
                     }
                 }
                 .padding()
+            }
+            .safeAreaInset(edge: .bottom) {
+                if isOfferVisible && !dynamicTypeSize.isAccessibilitySize {
+                    upgradeOffer
+                }
             }
             .navigationTitle("Reading Notes")
             .navigationBarTitleDisplayMode(.inline)
@@ -166,21 +204,86 @@ struct ReadingNotesExportView: View {
                 pendingCleanup = nil
             }) { file in
                 HighlightShareSheet(file: file) { success in
+                    let wasFreeExport = PostFreeExportOffer.isFreeExport(
+                        isPro: purchases.isPro, hasUsedFreeExport: purchases.hasUsedFreeExport)
                     // UIKit can dismiss before delivering its completion handler.
                     // Record success here, independently of SwiftUI's onDismiss.
-                    if purchases.completeExport(success: success) {
+                    let exported = purchases.completeExport(success: success)
+                    if exported {
                         onCompleted()
+                    }
+                    if !showsUpgradeOffer,
+                       PostFreeExportOffer.shouldShow(exported: exported, wasFreeExport: wasFreeExport,
+                                                      isPro: purchases.isPro) {
+                        showsUpgradeOffer = true
+                        offerFunnel.recordShown()
                     }
                     sharedFile = nil
                 }
             }
             .sheet(isPresented: $showPaywall) {
-                PaywallView(store: purchases, context: .export)
+                PaywallView(store: purchases, context: .export, analytics: analytics)
             }
             .alert("Could Not Prepare Export", isPresented: $exportError) {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text("Your notes are safe. Please try again.")
+            }
+        }
+        .onAppear {
+            // Only DEBUG screenshot launches open with the offer already shown.
+            if showsUpgradeOffer { offerFunnel.recordShown() }
+        }
+        .onDisappear {
+            // Closed without buying; a purchase hides the offer through isPro.
+            if isOfferVisible {
+                offerFunnel.recordDismissed(isPro: purchases.isPro, didTapPurchase: offerDidTapPurchase,
+                                            didExportFirst: false)
+            }
+        }
+    }
+
+    private var upgradeOffer: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(PostFreeExportOffer.headline, systemImage: "checkmark.circle.fill")
+                .font(.headline)
+            ProPurchaseButton(store: purchases, title: PostFreeExportOffer.ctaTitle(price:)) {
+                offerDidTapPurchase = true
+                offerFunnel.recordPurchaseTapped()
+                await purchases.purchase(source: .postFreeExport)
+            }
+            Text("One-time purchase. No subscription.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+        }
+        .padding()
+        .background(.bar)
+    }
+
+    private func exportButton(_ export: HighlightExport) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Button {
+                guard StoreManager.canExport(isPro: purchases.isPro, hasUsedFreeExport: purchases.hasUsedFreeExport) else {
+                    showPaywall = true
+                    return
+                }
+                do {
+                    let file = try PreparedHighlightExport(export: export)
+                    pendingCleanup = file
+                    sharedFile = file
+                } catch {
+                    exportError = true
+                }
+            } label: {
+                Label(purchases.isPro ? "Export Reading Notes" : (purchases.hasUsedFreeExport ? "Unlock Unlimited Export" : "Export Reading Notes — First Export Free"), systemImage: "square.and.arrow.up")
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            if !purchases.isPro && !purchases.hasUsedFreeExport {
+                Text("Canceling the share sheet keeps your free export available.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
         }
     }

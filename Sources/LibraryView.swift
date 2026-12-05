@@ -138,6 +138,9 @@ struct LibraryView: View {
             .sheet(item: $paywallContext) { context in
                 PaywallView(store: store, context: context)
             }
+#if DEBUG
+            .demoScreen(store: store)
+#endif
             .sheet(isPresented: $showExportAll) {
                 // Only imported books: the EPUB-less entries in missingBooks
                 // keep their highlights in sync but have no Book to export.

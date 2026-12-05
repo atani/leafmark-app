@@ -8,6 +8,20 @@ Leafmark を App Store に出すまでの確認項目をまとめる。
 
 ## 1. ビルド・技術要件
 
+### 毎回のリリース前に行うこと
+
+版ごとの節を作る前に、次の 2 つを済ませます。
+
+- [ ] アーカイブの前に、`project.yml` の `MARKETING_VERSION` を次の版へ、
+      `CURRENT_PROJECT_VERSION` を App Store Connect にあるビルド番号の最大値 +1 へ上げます。
+      最大値は `asc builds list --app 6781045740 --sort -version --limit 1 --output json` の
+      `.data[0].attributes.version` で確かめます。上げたら `xcodegen generate` を実行し、
+      `project.yml` と `Leafmark.xcodeproj` をコミットします。アップロード済みの版・ビルド番号のままだと、
+      App Store Connect がアップロードを拒否します
+- [ ] `asc iap pricing summary --app 6781045740 --output json` の `currentPrice.amount`(USD)と、
+      `Leafmark.storekit` の `displayPrice` が一致することを確かめます。食い違っていたら
+      `Leafmark.storekit` と `Tests/StoreKitConfigurationTests.swift` の期待値を App Store Connect の値に揃えます
+
 ### v1.15（build 24）
 
 英語ASOメタデータを更新するためのリリース。アプリ機能は v1.14 と同一。
@@ -210,7 +224,8 @@ Developer Program の本人確認は 2026-06-13 受付・2 営業日以内に連
        表示名・説明・審査用スクショ・審査メモ(`app-store-metadata.md` の審査メモ)を設定。
        **初回は IAP をアプリのバージョンに添付して同時審査に出す**
 6. [ ] **ビルドを upload**: Xcode で Release アーカイブ → Distribution 署名 →
-       App Store Connect へ(または Transporter)。バージョン 1.0 / ビルド 1
+       App Store Connect へ(または Transporter)。バージョン 1.0 / ビルド 1 は初回の申請だけで使った番号です。
+       2 回目以降は §1「毎回のリリース前に行うこと」の手順で番号を上げます
 7. [ ] **メタデータ入力**(`app-store-metadata.md` から転記): 名称/サブタイトル/プロモ/
        説明/キーワード/カテゴリ(Books 主・Productivity 副)
 8. [ ] **スクリーンショットをアップロード**: `docs/screenshots/6.9-inch/` の 7 枚(1320×2868)

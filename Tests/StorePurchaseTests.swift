@@ -56,7 +56,7 @@ final class StorePurchaseTests: XCTestCase {
     func testProductLoadsFromConfiguration() async throws {
         let store = try await loadedStore()
         XCTAssertEqual(store.product?.id, StoreManager.proProductID)
-        XCTAssertEqual(store.product?.displayPrice, "$9.99")
+        XCTAssertEqual(store.product?.displayPrice, "$14.99")
         XCTAssertFalse(store.isPro, "購入前は Pro ではない")
     }
 

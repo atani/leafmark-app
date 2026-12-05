@@ -2,6 +2,9 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://atani.github.io/leafmark-app/</loc></url>
   <url><loc>https://atani.github.io/leafmark-app/epub-highlights-to-obsidian/</loc></url>
+  <url><loc>https://atani.github.io/leafmark-app/de/epub-markierungen-obsidian/</loc></url>
+  <url><loc>https://atani.github.io/leafmark-app/private-epub-reader/</loc></url>
+  <url><loc>https://atani.github.io/leafmark-app/marvin-alternative-ios/</loc></url>
   <url><loc>https://atani.github.io/leafmark-app/privacy.html</loc></url>
   <url><loc>https://atani.github.io/leafmark-app/support.html</loc></url>
 </urlset>

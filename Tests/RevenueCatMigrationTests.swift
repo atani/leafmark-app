@@ -317,7 +317,7 @@ final class RevenueCatMigrationTests: XCTestCase {
         for argument in ["-demo", "-demo-pattern", "-demo-reference-image", "-store-screenshot-gallery",
                          "-tutorial-live-video-test-mode", "-show-monetization-demo", "-show-ad-demo",
                          "-screenshot-seed", "-screenshot-tab", "-ignore-purchases", "-force-pro",
-                         "-leafmarkForcePro", "-ui-test-save-success", "UITEST_PRO", "UITEST_HISTORY", "UITEST_PAYWALL"] {
+                         "-leafmarkForcePro", "-leafmarkDemoScreen", "-leafmarkDemoPrice", "-ui-test-save-success", "UITEST_PRO", "UITEST_HISTORY", "UITEST_PAYWALL"] {
             let context = AppExecutionContext.make(bundleIdentifier: executionContext().bundleIdentifier,
                 isReleaseBuild: false, arguments: ["app", argument], environment: [:], hasXCTestClass: false)
             XCTAssertTrue(context.isDemo, argument)

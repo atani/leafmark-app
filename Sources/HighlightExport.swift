@@ -165,12 +165,6 @@ struct ReadingNotesExportView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    // At accessibility sizes a pinned card would cover most of
-                    // the screen, so it scrolls with the preview instead.
-                    if isOfferVisible && dynamicTypeSize.isAccessibilitySize {
-                        upgradeOffer
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-                    }
                     Text("Your Markdown preview")
                         .font(.headline)
                     Text("Save this file or share it with Obsidian or your notes app.")
@@ -183,10 +177,20 @@ struct ReadingNotesExportView: View {
                         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
                     if !isOfferVisible {
                         exportButton(export)
+                    } else if dynamicTypeSize.isAccessibilitySize {
+                        // A pinned card would cover most of the screen at these
+                        // sizes, so the offer takes the export button's place,
+                        // where the reader just tapped.
+                        upgradeOffer
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
                     }
                 }
                 .padding()
             }
+#if DEBUG
+            // Screenshot launches open at the end, where the export button was.
+            .defaultScrollAnchor(DemoScreen.requested == nil ? nil : .bottom)
+#endif
             .safeAreaInset(edge: .bottom) {
                 if isOfferVisible && !dynamicTypeSize.isAccessibilitySize {
                     upgradeOffer
@@ -229,10 +233,6 @@ struct ReadingNotesExportView: View {
             } message: {
                 Text("Your notes are safe. Please try again.")
             }
-        }
-        .onAppear {
-            // Only DEBUG screenshot launches open with the offer already shown.
-            if showsUpgradeOffer { offerFunnel.recordShown() }
         }
         .onDisappear {
             // Closed without buying; a purchase hides the offer through isPro.

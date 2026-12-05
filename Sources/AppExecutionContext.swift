@@ -28,7 +28,7 @@ struct AppExecutionContext: Equatable {
                      arguments: [String], environment: [String: String],
                      hasXCTestClass: Bool) -> Self {
         let captureSwitches: Set<String> = [
-            "-ignore-purchases", "-force-pro", "-leafmarkForcePro",
+            "-ignore-purchases", "-force-pro", "-leafmarkForcePro", "-leafmarkDemoScreen", "-leafmarkDemoPrice",
             "-show-monetization-demo", "-show-ad-demo"
         ]
         let capturePrefixes = ["-demo", "-screenshot", "-store-screenshot", "-tutorial", "-ui-test", "UITEST_"]

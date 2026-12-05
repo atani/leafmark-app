@@ -5,14 +5,19 @@
   ],
   "products" : [
     {
-      "displayPrice" : "9.99",
+      "displayPrice" : "14.99",
       "familyShareable" : false,
       "internalID" : "1",
       "localizations" : [
         {
-          "description" : "Unlimited highlights, Markdown export and reading statistics. A one-time purchase, no subscription.",
+          "description" : "Unlimited highlights, Markdown export, stats",
           "displayName" : "Leafmark Pro",
           "locale" : "en_US"
+        },
+        {
+          "description" : "無制限ハイライト、Markdown書き出し、読書統計",
+          "displayName" : "Leafmark Pro",
+          "locale" : "ja"
         }
       ],
       "productID" : "com.atani.inkwell.pro",

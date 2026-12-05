@@ -155,7 +155,7 @@ ADR-0005 に従う。アプリ側の課金実装は完了。残りは App Store 
 - [x] StoreKit 2 実装(`StoreManager`: 商品ロード・購入・`currentEntitlements`
       監視・`AppStore.sync()` 復元)
 - [x] 非消費型 IAP `com.atani.inkwell.pro`を App Store Connect に登録・承認済み
-      — 基準価格 $9.99、日本 ¥1,500、カナダ $12.99
+      — 基準価格 $14.99、日本 ¥2,500、カナダ $19.99(2026-11-16 に $9.99 から改定。ADR-0008)
 - [x] Pro 機能のゲーティング(無料枠ハイライト 3 件・エクスポート/統計のロック)
 - [x] 購入復元(`AppStore.sync()`)を Paywall(`PaywallView`)に配置 — Apple 審査要件
 - [ ] Small Business Program(手数料 15%)に登録

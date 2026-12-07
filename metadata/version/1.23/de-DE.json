@@ -3,5 +3,6 @@
   "keywords": "ebook,ohne Abo,Einmalkauf,DRM-frei,Anmerkungen,Lesezeichen,Volltextsuche,Lesestatistik,offline",
   "marketingUrl": "https://atani.lolipop-now.app/leafmark/en/",
   "promotionalText": "EPUBs kostenlos lesen und Markierungen samt Notizen als Markdown exportieren, etwa für Obsidian. Der erste Export ist gratis. Pro ist ein Einmalkauf, kein Abo.",
-  "supportUrl": "https://atani.github.io/leafmark-app/support.html"
+  "supportUrl": "https://atani.github.io/leafmark-app/support.html",
+  "whatsNew": "Wenn du in einem Buch das Limit von drei Markierungen erreichst, kannst du die Markierungen dieses Buchs jetzt kostenlos exportieren, bevor du dich für Pro entscheidest – sofern dein kostenloser Export noch nicht genutzt ist. Nach dem kostenlosen Markdown-Export kannst du im Exportbildschirm unbegrenzte Exporte per Einmalkauf freischalten. Jede Kaufschaltfläche nennt jetzt, was sie freischaltet."
 }

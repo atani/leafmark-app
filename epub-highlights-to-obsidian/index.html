@@ -14,6 +14,18 @@
 <meta property="og:description" content="Highlight an EPUB, export Markdown, and add the file to your vault. First export free on iPhone and iPad.">
 <meta property="og:url" content="https://atani.github.io/leafmark-app/epub-highlights-to-obsidian/">
 <link rel="stylesheet" href="../assets/site.css">
+<style>
+  .export-example { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 20px 0 16px; }
+  .export-example figure { min-width: 0; margin: 0; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  .export-example figcaption { margin-bottom: 14px; }
+  .export-example figcaption strong { display: block; color: var(--green); font-size: 1.05em; }
+  .export-example blockquote { margin: 16px 0; font: 1.1em/1.6 Georgia, serif; }
+  .export-example mark { background: #f5e3a2; color: var(--ink); }
+  .export-example pre { margin: 0; padding: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .export-example pre code { font-size: inherit; }
+  .export-example p:last-child { margin-bottom: 0; }
+  @media (max-width: 640px) { .export-example { grid-template-columns: minmax(0, 1fr); } }
+</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -24,27 +36,27 @@
 <main id="main">
 <article>
   <header class="hero">
-    <p class="eyebrow">Reading notes / Updated December 5, 2026</p>
+    <p class="eyebrow">Reading notes / Updated December 15, 2026</p>
     <h1>Export EPUB highlights<br>to Obsidian.</h1>
     <p class="lead">Read on your iPhone or iPad. Keep useful passages and your own thoughts in a Markdown file you control.</p>
     <p>Leafmark exports EPUB highlights and notes as <code>.md</code> files with YAML properties for the book title, author and export date. Add the file to your Obsidian vault; no Obsidian plugin or Leafmark account is required.</p>
     <a class="button" href="https://apps.apple.com/app/apple-store/id6781045740?ppid=45947594-c770-4a00-b8ec-3908753c0ee2&amp;pt=129044417&amp;ct=lf-web-obsidian&amp;mt=8">Try your first export free</a>
     <p class="fine">Free download for iPhone and iPad. One free Markdown export; unlimited export with a one-time Pro purchase.</p>
   </header>
-  <section>
-    <h2>From an EPUB to a note in your vault</h2>
-    <ol>
-      <li><strong>Import a DRM-free EPUB into Leafmark.</strong> Use the Files picker to choose a book on your device or in an available Files provider, such as iCloud Drive. PDF and DRM-protected books are not supported.</li>
-      <li><strong>Highlight a passage and add a note.</strong> Select text while reading and tap <strong>Highlight</strong> or <strong>Add Note</strong>. A new highlight uses the color you used last; to change it, tap the highlight and pick another color. The free plan allows up to three highlights per book.</li>
-      <li><strong>Open Highlights and export your reading notes.</strong> On iPhone, <strong>Highlights</strong> is in the “…” menu of the reader toolbar. Tap <strong>Export Reading Notes</strong> and preview the Markdown, choose reading order or grouping by highlight color, then export. Save the file using the iOS share sheet.</li>
-      <li><strong>Add the <code>.md</code> file to your Obsidian vault.</strong> Move or copy it into your vault folder using Files if that folder is accessible there, or transfer it to the device where your vault lives. Open Obsidian and find the note in that folder. Available share targets depend on your installed apps and vault setup.</li>
-    </ol>
-    <p>Export is a snapshot of your notes at that moment. Later edits in Leafmark do not automatically update the file in Obsidian. Keep or rename earlier exports before saving another file with the same name.</p>
-  </section>
-  <section>
-    <h2>What the Markdown looks like</h2>
-    <p>This illustrative example follows Leafmark’s reading-order export format. The quoted sentence is from Mary Shelley’s <em>Frankenstein</em>; the note below it is an example reader note.</p>
-    <pre><code>---
+  <section aria-labelledby="export-example-title">
+    <h2 id="export-example-title">See a highlight become a Markdown note</h2>
+    <p>One passage, one reader note. Here’s what you mark in the EPUB and what you can open in Obsidian. This example illustrates Leafmark’s reading-order export.</p>
+    <div class="export-example">
+      <figure>
+        <figcaption><span class="eyebrow">Before · In the EPUB</span><strong>Highlighted passage</strong></figcaption>
+        <p>From <cite>Frankenstein</cite> by Mary Shelley</p>
+        <blockquote><mark>Nothing is so painful to the human mind as a great and sudden change.</mark></blockquote>
+        <p><strong>Your note</strong><br>Example reader note: connect this passage to my notes on change.</p>
+        <p class="fine">18% through the book</p>
+      </figure>
+      <figure>
+        <figcaption><span class="eyebrow">After · Ready for Obsidian</span><strong>Exported Markdown</strong></figcaption>
+        <pre><code>---
 title: "Frankenstein"
 author: "Mary Shelley"
 source: Leafmark
@@ -59,7 +71,19 @@ by Mary Shelley
 Example reader note: connect this passage to my notes on change.
 
 — at 18%</code></pre>
-    <p>The book metadata becomes note properties. Highlights remain blockquotes, followed by your note and the highlight’s position in the book. You can edit the file with any Markdown editor.</p>
+      </figure>
+    </div>
+    <p>The book details become note properties. The passage, your note, and your place in the book stay together in one editable file. Choose reading order or group by highlight color when you export.</p>
+  </section>
+  <section>
+    <h2>From an EPUB to a note in your vault</h2>
+    <ol>
+      <li><strong>Import a DRM-free EPUB into Leafmark.</strong> Use the Files picker to choose a book on your device or in an available Files provider, such as iCloud Drive. PDF and DRM-protected books are not supported.</li>
+      <li><strong>Highlight a passage and add a note.</strong> Select text while reading and tap <strong>Highlight</strong> or <strong>Add Note</strong>. A new highlight uses the color you used last; to change it, tap the highlight and pick another color. The free plan allows up to three highlights per book.</li>
+      <li><strong>Open Highlights and export your reading notes.</strong> On iPhone, <strong>Highlights</strong> is in the “…” menu of the reader toolbar. Tap <strong>Export Reading Notes</strong> and preview the Markdown, choose reading order or grouping by highlight color, then export. Save the file using the iOS share sheet.</li>
+      <li><strong>Add the <code>.md</code> file to your Obsidian vault.</strong> Move or copy it into your vault folder using Files if that folder is accessible there, or transfer it to the device where your vault lives. Open Obsidian and find the note in that folder. Available share targets depend on your installed apps and vault setup.</li>
+    </ol>
+    <p>Export is a snapshot of your notes at that moment. Later edits in Leafmark do not automatically update the file in Obsidian. Keep or rename earlier exports before saving another file with the same name.</p>
   </section>
   <section class="panel">
     <h2>Try it with one book first</h2>

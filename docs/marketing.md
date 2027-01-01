@@ -154,11 +154,10 @@ ebook,annotation,offline,drm free,private,library,sync,cloud,vertical,stats,book
 
 ### 4. Reddit
 
-候補はr/ebooks、r/ereader、r/ipad、r/ObsidianMD、r/iosapps。各コミュニティで同じ文章を使い回さない。
+候補はr/ebooks、r/ereader、r/ipad、r/iosapps。各コミュニティで同じ文章を使い回さない。r/ObsidianMDは規約により外しています(理由は`growth-channels.md`の2章)。
 
 - 読書系: Apple Booksなどから注釈を持ち出せない問題
 - iPad系: 2カラムと外観調整
-- Obsidian系: Markdownの出力例
 - iOSアプリ系: 買い切りとプライバシー
 
 販売リンクだけの投稿は避け、問題、作った理由、現在の制約、試してほしい点を含める。

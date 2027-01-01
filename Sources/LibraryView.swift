@@ -8,17 +8,29 @@ struct LibraryView: View {
     @EnvironmentObject private var stats: StatsStore
     @EnvironmentObject private var store: StoreManager
     @EnvironmentObject private var bookmarks: BookmarkStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showImporter = false
     @State private var showStats = false
     @State private var paywallContext: PaywallContext?
     @State private var showExportAll = false
     @State private var openedBook: Book?
     @AppStorage("library.sortOrder") private var sortOrder = LibrarySortOrder.recentlyOpened
+    @AppStorage(FirstExportPrompt.dismissedKey) private var firstExportCardDismissed = false
 
     private let columns = [GridItem(.adaptive(minimum: 110, maximum: 160), spacing: 16)]
 
     private var sortedBooks: [Book] {
         sortOrder.sorted(library.books)
+    }
+
+    private var firstExportSample: Book? {
+        FirstExportPrompt.sampleToOpen(
+            in: library.books,
+            isPro: store.isPro,
+            hasUsedFreeExport: store.hasUsedFreeExport,
+            hasCheckedEntitlements: store.hasCheckedEntitlements,
+            isDismissed: firstExportCardDismissed
+        )
     }
 
     var body: some View {
@@ -42,6 +54,15 @@ struct LibraryView: View {
                     }
                 } else {
                     ScrollView {
+                        if let sample = firstExportSample {
+                            FirstExportCard {
+                                openedBook = FirstExportPrompt.positionedForHighlighting(sample)
+                            } onDismiss: {
+                                firstExportCardDismissed = true
+                            }
+                            .padding([.horizontal, .top])
+                        }
+
                         if !library.books.isEmpty {
                             LazyVGrid(columns: columns, spacing: 24) {
                                 ForEach(sortedBooks) { book in
@@ -74,6 +95,9 @@ struct LibraryView: View {
                             }
                         }
                     }
+                    // The card waits for StoreKit, so it can arrive after the
+                    // grid; slide the books instead of making them jump.
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: firstExportSample?.id)
                 }
             }
             .navigationTitle("Library")

@@ -1,4 +1,6 @@
 import XCTest
+import Combine
+import StoreKit
 import StoreKitTest
 @testable import Leafmark
 
@@ -76,5 +78,26 @@ final class StorePurchaseTests: XCTestCase {
         let relaunched = StoreManager()
         await relaunched.load()
         XCTAssertTrue(relaunched.isPro, "再起動後もエンタイトルメントを復元する")
+    }
+
+    /// Buys through the test session, which needs no UI anchor. Pro must already
+    /// be unlocked when the entitlement check is published; otherwise the
+    /// library would flash the free-export card at a Pro owner on launch.
+    func testProIsKnownWhenEntitlementCheckIsPublishedAfterRelaunch() async throws {
+        _ = try await session.buyProduct(identifier: StoreManager.proProductID)
+        // Right after a simulator boot, StoreKit sometimes never shows a test
+        // purchase to the process that made it; only the next launch sees it.
+        let entitlement = await Transaction.currentEntitlement(for: StoreManager.proProductID)
+        try XCTSkipIf(entitlement == nil, "StoreKit がテスト購入をこのプロセスに反映していない。もう一度実行する。")
+        let relaunched = StoreManager()
+        var isProWhenChecked: [Bool] = []
+        let observer = relaunched.$hasCheckedEntitlements
+            .filter { $0 }
+            .sink { _ in isProWhenChecked.append(relaunched.isPro) }
+        defer { observer.cancel() }
+        await relaunched.load()
+
+        XCTAssertFalse(isProWhenChecked.isEmpty)
+        XCTAssertTrue(isProWhenChecked.allSatisfy { $0 }, "確認済みになる時点で Pro が分かっている")
     }
 }

@@ -4,5 +4,5 @@
   "marketingUrl": "https://atani.lolipop-now.app/leafmark/",
   "promotionalText": "EPUBを読みながら、ハイライトとメモをMarkdownで書き出せます。Obsidianなどのノートアプリにそのまま取り込めます。本文の検索と読書の統計にも対応しています。",
   "supportUrl": "https://atani.github.io/leafmark-app/support.html",
-  "whatsNew": "ライブラリに、同梱のサンプルを開いてハイライトし、無料でMarkdownに書き出すまでを案内するカードを追加しました。カードは閉じることができ、Proをお持ちの方と、無料の書き出しを使用済みの方には表示されません。"
+  "whatsNew": "同梱の「Frankenstein」がライブラリにある場合、ハイライトして無料でMarkdownに書き出すまでを案内するカードを表示するようにしました。カードは閉じることができ、Proをお持ちの方と、無料の書き出しを使用済みの方には表示されません。"
 }

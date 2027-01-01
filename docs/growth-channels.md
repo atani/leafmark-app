@@ -71,7 +71,7 @@ Happy to answer anything about the Readium integration or the sync design.
 「Obsidian に何がどう入るか」を実例で見せるのが要点。**エクスポートした Markdown の実物を貼る**。
 
 - 例は `Sources/HighlightStore.swift` の `exportMarkdown`(By Color)の書式に合わせています。書式を変えたら、この例も直します。
-- 引用は同梱の Frankenstein の 10 章・20 章・23 章にあります。位置の % は Readium の計算式から見積もった値です。実機では画面の幅や文字サイズにより少し変わります。
+- 引用は同梱の Frankenstein の 10 章・20 章・23 章にあります。位置の %(45%・75%・88%)は、2027-01-01 に iPhone 17 のシミュレータ(文字サイズは初期設定)で実際に書き出した値です。画面の幅や文字サイズにより少し変わります。
 - リンクは公開中のカスタムプロダクトページ「Markdown Obsidian US」です。キャンペーン名は `lf-reddit-obsidian` です。
 - 投稿の直前に、r/ObsidianMD の最新の規約で自己宣伝の条件とフレアを確かめます。
 

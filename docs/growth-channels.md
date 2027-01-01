@@ -5,6 +5,8 @@ App Store 検索だけでは母数が増えないため、対象読者が既に�
 
 投稿は本人が行う。ここでは原稿と各コミュニティの作法だけを用意する。
 
+**英語の本文案(Show HN と r/ObsidianMD)は AI が書いたものです。どちらのコミュニティも AI が書いた文章の投稿を禁じているため、そのまま貼らないでください。** 事実関係の確認用に残しています。
+
 ## 共通方針
 
 - 宣伝文体を使わない。これらのコミュニティは広告を即座に見抜いて反発する
@@ -20,13 +22,15 @@ App Store 検索だけでは母数が増えないため、対象読者が既に�
 
 投稿は 1.24 の配信後に行います。1.24 では、同梱サンプルから無料の書き出しまでを案内するカードがライブラリに入ります。
 
+[HN のガイドライン](https://news.ycombinator.com/newsguidelines.html)は、AI が生成した文章の投稿を禁じています(2027-01-01 に確認)。本文もコメントへの返信も、本人が自分の言葉で書きます。
+
 **タイトル案**
 
 ```
 Show HN: Leafmark – An iOS EPUB reader that exports highlights as Markdown
 ```
 
-**本文案**
+**事実の確認用(AI が作成。投稿には使わない)**
 
 ```
 I read a lot of EPUBs and take notes as I go, but the notes always ended up
@@ -65,15 +69,24 @@ and exports and the full reading stats.
 Happy to answer anything about the Readium integration or the sync design.
 ```
 
-## 2. r/ObsidianMD
+## 2. 🔴 r/ObsidianMD — この原稿では投稿しない
 
-自作ツールの共有は許容されるが、Obsidian との接続点を具体的に示さないと弾かれる。
+2027-01-01 に[規約](https://www.reddit.com/r/ObsidianMD/about/rules)を確認しました。この原稿は 1 つ目に当たります。コミュニティへの参加歴が無ければ、2 つ目にも当たります。
+
+> Don't post AI-generated content, it will be removed.
+
+> If your first and only post is to promote your project (vibe-coded or otherwise), you will be immediately banned.
+
+[モデレーターの投稿](https://www.reddit.com/r/ObsidianMD/comments/1s8nt0m/if_your_first_post_is_to_promote_your_app_you/)では、Obsidian 向けに作ったものの共有は歓迎されています。一方で、Obsidian との関わりが薄いものを宣伝する場ではない、とも書かれています。
+
+投稿できるのは、本人がこのコミュニティで質問や回答に参加していて、本文も自分の言葉で書く場合だけです。宣伝を目的に参加の実績を作ることはしません。
+
+以下は、以前の方針と原稿です。Obsidian との接続点を具体的に示さないと弾かれる。
 「Obsidian に何がどう入るか」を実例で見せるのが要点。**エクスポートした Markdown の実物を貼る**。
 
 - 例は `Sources/HighlightStore.swift` の `exportMarkdown`(By Color)の書式に合わせています。書式を変えたら、この例も直します。
 - 引用は同梱の Frankenstein の 10 章・20 章・23 章にあります。位置の %(45%・75%・88%)は、2027-01-01 に iPhone 17 のシミュレータ(文字サイズは初期設定)で実際に書き出した値です。画面の幅や文字サイズにより少し変わります。
 - リンクは公開中のカスタムプロダクトページ「Markdown Obsidian US」です。キャンペーン名は `lf-reddit-obsidian` です。
-- 投稿の直前に、r/ObsidianMD の最新の規約で自己宣伝の条件とフレアを確かめます。
 
 **タイトル案**
 
@@ -81,7 +94,7 @@ Happy to answer anything about the Readium integration or the sync design.
 I built an iOS EPUB reader that exports highlights as Markdown for Obsidian
 ```
 
-**本文案**
+**事実の確認用(AI が作成。投稿には使わない)**
 
 ```
 I made this, so treat it as a self-promo post. I wanted my ebook highlights to
@@ -175,7 +188,7 @@ third-party project の宣伝そのものに当たり、**アカウント BAN �
 Leafmark は手段として一度触れるだけにする必要がある。
 それでも宣伝と判断される余地は残るため、実施するかは要判断。
 
-r/ObsidianMD は別コミュニティで規約も別。そちらは自己宣伝ルールに従えば投稿可能。
+r/ObsidianMD は別コミュニティで規約も別。条件は 2 章にあります。
 
 ## 4. MobileRead フォーラム
 
@@ -274,9 +287,10 @@ MobileRead のスレッドで 2 名が同じ症状を報告していた。ペー
 ## 投稿順序
 
 1. MobileRead(既存の実績チャネル。低リスクで即出せる)
-2. r/ObsidianMD(対象読者の中心。Obsidian 公式フォーラムは規約により対象外)
-3. Zenn(日本語圏。記事の準備に時間がかかる)
-4. Show HN(一度しか使えないため、1.24 の配信後に、上記のフィードバックを反映してから出します)
+2. Zenn(日本語圏。記事の準備に時間がかかる)
+3. Show HN(一度しか使えないため、1.24 の配信後に、上記のフィードバックを反映してから出します)
 
 Show HN を最後にするのは、失敗しても再投稿が効かないため。
 先に小さいコミュニティで質問に答える練習をしてから出す。
+
+r/ObsidianMD と Obsidian 公式フォーラムは、規約により順序から外しています。

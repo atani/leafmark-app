@@ -33,6 +33,11 @@ final class LibraryStore: ObservableObject {
         ("sample-benjamin-franklin", "sample-benjamin-franklin.epub"),
     ]
 
+    /// `Book.contentKey` of the bundled Frankenstein. An installed sample keeps
+    /// neither its bundled file name nor a marker, so its bytes identify it.
+    nonisolated static let frankensteinSampleContentKey =
+        "7be342e288497b37b0ec191d1ecdef99050c1b4828675ea5af450a0e62e43649"
+
     private var documentsDir: URL {
         fileManager.urls(for: .documentDirectory, in: .userDomainMask)[0]
     }

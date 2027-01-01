@@ -50,10 +50,12 @@
 		916E67A6402068EC16401933 /* StorePurchaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A381A098CBBB8F4E778E488B /* StorePurchaseTests.swift */; };
 		9301D8ECBE35CE45DBF3FEB7 /* AnnotationSyncMergeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 123BD0755B312AB090D48B95 /* AnnotationSyncMergeTests.swift */; };
 		9F2B05A25EC50A375A2DACFD /* ReaderPaginationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4700615B62CB079E279C7091 /* ReaderPaginationTests.swift */; };
+		A068AF24FA39B8A2AB5373A9 /* FirstExportPromptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A143BC5CA5825FD89306CAA /* FirstExportPromptTests.swift */; };
 		A1A2CF711CE3F1FF3F774938 /* ReviewRequester.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD82B8009C249390EB224343 /* ReviewRequester.swift */; };
 		A723F471D725A3C7392C19FF /* ReaderScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0368DD06A432C7DDA83C6F62 /* ReaderScreen.swift */; };
 		AC2632F96826C1B87903000A /* ReadiumNavigator in Frameworks */ = {isa = PBXBuildFile; productRef = 817F9F56B1B3163E7A7EA8F2 /* ReadiumNavigator */; };
 		B2FFFD72D766F10B9F22B90E /* FontStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CAEC885D8FFD62D27A742D3 /* FontStoreTests.swift */; };
+		B538D06B7BF91731C0095E65 /* FirstExportCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E73B2CD67C90E7AE633415 /* FirstExportCard.swift */; };
 		B8BB795248E6163F8799157C /* ReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A414A467189F28FDC12C522 /* ReaderView.swift */; };
 		BC82C2E5BF8ABDF80BB1FF6E /* ReadiumShared in Frameworks */ = {isa = PBXBuildFile; productRef = A84F87CE084F323573B9AA6E /* ReadiumShared */; };
 		BE12489C9A222B6344A6285B /* TestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A3DEBF3B0B55FAE19D3683A /* TestSupport.swift */; };
@@ -132,6 +134,7 @@
 		6CF19B4D39037C54571A1D0B /* CatalogSyncMergeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogSyncMergeTests.swift; sourceTree = "<group>"; };
 		6FD256E691453FBF4E69442C /* LibrarySortOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibrarySortOrderTests.swift; sourceTree = "<group>"; };
 		778133C64BE5B786C5EC7543 /* Highlight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Highlight.swift; sourceTree = "<group>"; };
+		7A143BC5CA5825FD89306CAA /* FirstExportPromptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstExportPromptTests.swift; sourceTree = "<group>"; };
 		7CAEC885D8FFD62D27A742D3 /* FontStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FontStoreTests.swift; sourceTree = "<group>"; };
 		7E7931066EE320703A9EF687 /* ContentKeyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentKeyTests.swift; sourceTree = "<group>"; };
 		82EFC7EF4C81AEAFE747CC8D /* SyntheticWeight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyntheticWeight.swift; sourceTree = "<group>"; };
@@ -140,6 +143,7 @@
 		8ECBED9113A99C9EF8FCA2FF /* AppearanceStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearanceStoreTests.swift; sourceTree = "<group>"; };
 		9E63F50206A240C0C28B0DC0 /* CatalogSyncMerge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogSyncMerge.swift; sourceTree = "<group>"; };
 		A0BEB06CC916B4E991FBACE7 /* FontStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FontStore.swift; sourceTree = "<group>"; };
+		A1E73B2CD67C90E7AE633415 /* FirstExportCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstExportCard.swift; sourceTree = "<group>"; };
 		A381A098CBBB8F4E778E488B /* StorePurchaseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorePurchaseTests.swift; sourceTree = "<group>"; };
 		AC98B6FB891BD80FE8026129 /* ReviewRequesterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewRequesterTests.swift; sourceTree = "<group>"; };
 		ACA2E5C6D5829F6FF5FD1331 /* RevenueCatMigrationPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RevenueCatMigrationPolicy.swift; sourceTree = "<group>"; };
@@ -202,6 +206,7 @@
 				68E127622541F806E6B7F690 /* BookmarkStore.swift */,
 				9E63F50206A240C0C28B0DC0 /* CatalogSyncMerge.swift */,
 				85647E44F37AC0840ECBCBDB /* CatalogSyncModels.swift */,
+				A1E73B2CD67C90E7AE633415 /* FirstExportCard.swift */,
 				A0BEB06CC916B4E991FBACE7 /* FontStore.swift */,
 				E3072B5BD71ED709D8548D98 /* FunnelAnalytics.swift */,
 				778133C64BE5B786C5EC7543 /* Highlight.swift */,
@@ -265,6 +270,7 @@
 				BEB03BD52033DA24B1CF4796 /* CatalogMissingBooksTests.swift */,
 				6CF19B4D39037C54571A1D0B /* CatalogSyncMergeTests.swift */,
 				7E7931066EE320703A9EF687 /* ContentKeyTests.swift */,
+				7A143BC5CA5825FD89306CAA /* FirstExportPromptTests.swift */,
 				7CAEC885D8FFD62D27A742D3 /* FontStoreTests.swift */,
 				04D85FED713F405FFDCCCE67 /* FunnelAnalyticsTests.swift */,
 				0A31328B3686C1015E722EC5 /* HighlightStoreTests.swift */,
@@ -448,6 +454,7 @@
 				6BC83C644E74F06CACB241BD /* CatalogMissingBooksTests.swift in Sources */,
 				75CDBAA02ECB82DB10CD4263 /* CatalogSyncMergeTests.swift in Sources */,
 				E9652C5513109422C309734A /* ContentKeyTests.swift in Sources */,
+				A068AF24FA39B8A2AB5373A9 /* FirstExportPromptTests.swift in Sources */,
 				B2FFFD72D766F10B9F22B90E /* FontStoreTests.swift in Sources */,
 				008EFCA37CDD7195DECDBAB2 /* FunnelAnalyticsTests.swift in Sources */,
 				EC956E48ABDA346997C11C99 /* HighlightStoreTests.swift in Sources */,
@@ -482,6 +489,7 @@
 				5988C9CC5F351A0B59EAA225 /* BookmarkStore.swift in Sources */,
 				C8DF8404FFE69030468A9C09 /* CatalogSyncMerge.swift in Sources */,
 				53A89FFC017DA023D87EBB9B /* CatalogSyncModels.swift in Sources */,
+				B538D06B7BF91731C0095E65 /* FirstExportCard.swift in Sources */,
 				EFB80E54DF7C465BE88D034D /* FontStore.swift in Sources */,
 				60B01730895134534BD8DAD3 /* FunnelAnalytics.swift in Sources */,
 				5FA94B77E270AD1C14B0E7BD /* Highlight.swift in Sources */,

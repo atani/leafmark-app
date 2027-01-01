@@ -18,6 +18,10 @@ final class StoreManager: ObservableObject {
 
     @Published private(set) var isPro = false
 
+    /// False from launch until StoreKit has reported the entitlements once.
+    /// Until then `isPro == false` does not mean the reader is on the free tier.
+    @Published private(set) var hasCheckedEntitlements = false
+
     /// True once the free tier's single Markdown export has been used.
     ///
     /// Free readers get to export their highlights exactly once so they can
@@ -272,7 +276,7 @@ final class StoreManager: ObservableObject {
 
     /// The free-allowance rule: true when the next export is the free one.
     /// Pro never spends it, so restoring or buying Pro keeps it unused.
-    static func exportSpendsFreeAllowance(isPro: Bool, hasUsedFreeExport: Bool) -> Bool {
+    nonisolated static func exportSpendsFreeAllowance(isPro: Bool, hasUsedFreeExport: Bool) -> Bool {
         !isPro && !hasUsedFreeExport
     }
 
@@ -309,6 +313,7 @@ final class StoreManager: ObservableObject {
 #else
         isPro = unlocked
 #endif
+        hasCheckedEntitlements = true
     }
 }
 

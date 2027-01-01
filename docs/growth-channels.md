@@ -18,6 +18,8 @@ App Store 検索だけでは母数が増えないため、対象読者が既に�
 投稿条件は「作った本人」「実際に使える状態」。タイトルは `Show HN: ` で始める。
 平日の米国朝(JST 22:00〜24:00)が動きやすい。
 
+投稿は 1.24 の配信後に行います。1.24 では、同梱サンプルから無料の書き出しまでを案内するカードがライブラリに入ります。
+
 **タイトル案**
 
 ```
@@ -32,21 +34,33 @@ stuck inside whichever reader I used. So I built Leafmark.
 
 It is an iOS EPUB reader with one specific goal: whatever you highlight, you
 can get back out as plain Markdown and drop into Obsidian, Notion, or any
-folder of text files. No account, no server, no analytics SDK. Your books are
-EPUB files on your device and the highlights live next to them.
+folder of text files. There is no account, no Leafmark server and no ads. Your
+books and highlights are stored on your device.
+
+It is not telemetry-free. The App Store build sends anonymous purchase-funnel
+events through Firebase Analytics (paywall shown, free export used, purchase
+tapped and so on, plus Firebase's standard events like first launch and session
+start), and purchase records go to RevenueCat. Book titles, text, highlights
+and notes are never sent to either.
 
 Some details that might interest people here:
 - Rendering is Readium 3 in a WKWebView, with the reading position stored per
   book as a locator rather than a page number, so it survives font changes.
-- Highlights and reading positions sync between your own devices through
-  iCloud Drive (CloudKit-free, just the user's own container), so there is no
-  backend to trust and nothing for me to operate.
-- Export is a plain Markdown file per book: title, author, then each highlight
-  with its note.
+- Highlights, bookmarks and reading positions sync between your own devices
+  through iCloud Drive (no CloudKit, just JSON files in the app's iCloud
+  container), so there is no backend for me to operate. The EPUB files
+  themselves are not synced.
+- Export is one Markdown file per book: YAML front matter (title, author,
+  source, export date), then each highlight as a blockquote with your note and
+  its position in the book as a percentage. You can keep reading order or group
+  the highlights by color.
 
 Limitations, up front: EPUB only (no PDF), no text-to-speech, iOS/iPadOS only,
-and DRM-protected books will not open. Reading is free; a one-time purchase
-unlocks unlimited highlights, export and reading stats.
+and DRM-protected books will not open.
+
+Reading is free. The free tier keeps up to three highlights per book and
+includes one Markdown export. A one-time purchase unlocks unlimited highlights
+and exports and the full reading stats.
 
 Happy to answer anything about the Readium integration or the sync design.
 ```
@@ -56,38 +70,82 @@ Happy to answer anything about the Readium integration or the sync design.
 自作ツールの共有は許容されるが、Obsidian との接続点を具体的に示さないと弾かれる。
 「Obsidian に何がどう入るか」を実例で見せるのが要点。**エクスポートした Markdown の実物を貼る**。
 
+- 例は `Sources/HighlightStore.swift` の `exportMarkdown`(By Color)の書式に合わせています。書式を変えたら、この例も直します。
+- 引用は同梱の Frankenstein の 10 章・20 章・23 章にあります。位置の %(45%・75%・88%)は、2027-01-01 に iPhone 17 のシミュレータ(文字サイズは初期設定)で実際に書き出した値です。画面の幅や文字サイズにより少し変わります。
+- リンクは公開中のカスタムプロダクトページ「Markdown Obsidian US」です。キャンペーン名は `lf-reddit-obsidian` です。
+- 投稿の直前に、r/ObsidianMD の最新の規約で自己宣伝の条件とフレアを確かめます。
+
 **タイトル案**
 
 ```
-Built an iOS EPUB reader that exports highlights straight into my vault
+I built an iOS EPUB reader that exports highlights as Markdown for Obsidian
 ```
 
 **本文案**
 
 ```
-I wanted my ebook highlights to end up in my vault without a clipper, an
-account, or a sync service in between, so I ended up building the reader.
+I made this, so treat it as a self-promo post. I wanted my ebook highlights to
+end up in my vault as plain files, so I built an EPUB reader for iPhone and iPad
+called Leafmark.
 
-The export is a single Markdown file per book that looks like this:
+You get one Markdown file per book. This is the format, using three highlights
+from Frankenstein (it comes with the app) grouped by color:
+
+    ---
+    title: "Frankenstein"
+    author: "Mary Shelley"
+    source: Leafmark
+    exported: 2027-01-01
+    ---
 
     # Frankenstein
-    Mary Shelley
+    by Mary Shelley
 
-    ## Highlights
+    ## Yellow
+
+    > Life, although it may only be an accumulation of anguish, is dear to me, and I will defend it.
+
+    — at 45%
 
     > Nothing is so painful to the human mind as a great and sudden change.
 
-    Note: chapter 9 — this is the turn.
+    Compare with the creature's speech in chapter 10.
 
-Drop it in your vault and your usual templates and dataview queries work on it,
-because it is just text.
+    — at 88%
 
-No account and nothing leaves the device except through your own iCloud Drive
-if you turn sync on. EPUB only, no PDF, iOS and iPadOS.
+    ## Green
 
-Reading is free. If it is useful I would rather hear what breaks than get a
-download — the export format in particular is easy to change while the user
-base is small.
+    > Beware; for I am fearless, and therefore powerful.
+
+    — at 75%
+
+The front matter shows up as properties in Obsidian. The line under the second
+quote is where your own note goes. You can also export in plain reading order,
+without the color headings.
+
+It is not a plugin and it does not sync into your vault. You export a book and
+save the file through the iOS share sheet.
+
+Reading is free, the first export is free. The free version keeps up to three
+highlights per book and includes one export in total. After that there is a
+one-time Pro purchase for unlimited highlights and exports.
+
+You don't need an account, Pro is not a subscription, and reading, highlighting
+and exporting all happen on the device.
+
+On privacy: if you use iCloud Drive, highlights, bookmarks, reading positions
+and your list of titles sync through your own iCloud. The app also sends
+anonymous analytics about app launches and the purchase flow (Firebase), and
+purchase records (RevenueCat). Book titles, text, highlights and notes are never
+part of that.
+
+Limits: DRM-free EPUB only, no PDF, no text-to-speech, no Android.
+
+App Store: https://apps.apple.com/app/apple-store/id6781045740?ppid=45947594-c770-4a00-b8ec-3908753c0ee2&pt=129044417&ct=lf-reddit-obsidian&mt=8
+
+If you keep book notes in Obsidian, I'd like to know what you would change in
+that file. Is the color grouping useful, and are there properties you would want
+in the front matter?
 ```
 
 ## 3. 🔴 Obsidian 公式フォーラム(Share & showcase)— 投稿しない
@@ -218,7 +276,7 @@ MobileRead のスレッドで 2 名が同じ症状を報告していた。ペー
 1. MobileRead(既存の実績チャネル。低リスクで即出せる)
 2. r/ObsidianMD(対象読者の中心。Obsidian 公式フォーラムは規約により対象外)
 3. Zenn(日本語圏。記事の準備に時間がかかる)
-4. Show HN(一度しか使えない弾なので、上記のフィードバックで粗を取ってから)
+4. Show HN(一度しか使えないため、1.24 の配信後に、上記のフィードバックを反映してから出します)
 
 Show HN を最後にするのは、失敗しても再投稿が効かないため。
 先に小さいコミュニティで質問に答える練習をしてから出す。

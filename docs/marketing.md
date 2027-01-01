@@ -186,7 +186,9 @@ ebook,annotation,offline,drm free,private,library,sync,cloud,vertical,stats,book
 
 ### 後回しにするチャネル
 
-Product HuntとShow HNは、評価10件、購入者の声3件、30秒のデモがそろってから使う。公開済みでも、改善版の発表として扱える。準備前に一度きりの露出を消費しない。
+Product Huntは、評価10件、購入者の声3件、30秒のデモがそろってから使う。公開済みでも、改善版の発表として扱える。準備前に一度きりの露出を消費しない。
+
+Show HNは、1.24の配信後に出します。評価の件数は条件にしません。1.24では、初めて開いた人が同梱サンプルから無料の書き出しまで進めるように、ライブラリへ案内カードを足します。原稿は [growth-channels.md](growth-channels.md) にあります。
 
 ## 4週間の実行計画
 

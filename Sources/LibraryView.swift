@@ -8,6 +8,7 @@ struct LibraryView: View {
     @EnvironmentObject private var stats: StatsStore
     @EnvironmentObject private var store: StoreManager
     @EnvironmentObject private var bookmarks: BookmarkStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showImporter = false
     @State private var showStats = false
     @State private var paywallContext: PaywallContext?
@@ -94,6 +95,9 @@ struct LibraryView: View {
                             }
                         }
                     }
+                    // The card waits for StoreKit, so it can arrive after the
+                    // grid; slide the books instead of making them jump.
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: firstExportSample?.id)
                 }
             }
             .navigationTitle("Library")

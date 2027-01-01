@@ -54,6 +54,8 @@ struct FirstExportCard: View {
                 Text("Your highlights, as Markdown")
                     .font(.headline)
                     .accessibilityAddTraits(.isHeader)
+                    // The close button sits higher, so it would be read first.
+                    .accessibilitySortPriority(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 12)
                 Button(action: onDismiss) {
@@ -67,9 +69,9 @@ struct FirstExportCard: View {
                 .accessibilityLabel("Dismiss")
             }
 
-            Text("Highlight a line in the sample, then tap ••• → Highlights to export it free.")
+            Text("Highlight a line in the sample. In the book, tap ••• → Highlights to export it free.")
                 // VoiceOver would spell out the symbols; the button is named More.
-                .accessibilityLabel("Highlight a line in the sample, then tap More, then Highlights, to export it free.")
+                .accessibilityLabel("Highlight a line in the sample. In the book, tap More, then Highlights, to export it free.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .padding(.trailing, 16)
